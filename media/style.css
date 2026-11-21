@@ -69,6 +69,46 @@ body {
   color: #000;
 }
 
+.msg.auto-notice .msg-body,
+.msg.auto-notice .msg-label {
+  color: var(--vscode-descriptionForeground);
+  font-style: italic;
+}
+
+.msg.review-notice {
+  border-left: 3px solid var(--vscode-charts-purple);
+  padding-left: 6px;
+}
+
+.msg.review-notice .msg-label {
+  color: var(--vscode-charts-purple);
+}
+
+.msg.review-notice .msg-body {
+  white-space: pre-wrap;
+}
+
+/* The extension's own progress: the project's check, compaction, the task runner. */
+.msg.status-notice {
+  border-left: 3px solid var(--vscode-charts-blue);
+  padding-left: 6px;
+}
+
+.msg.status-notice .msg-label {
+  color: var(--vscode-charts-blue);
+}
+
+.msg.status-notice .msg-body {
+  white-space: pre-wrap;
+}
+
+/* Everything the reviewer agent does (tool calls, results, text). */
+.by-reviewer {
+  border-left: 3px solid var(--vscode-charts-purple);
+  padding-left: 6px;
+  opacity: 0.9;
+}
+
 .msg.mode-notice .msg-body,
 .msg.mode-notice .msg-label {
   color: var(--vscode-charts-yellow);
@@ -289,6 +329,11 @@ body {
   color: var(--vscode-errorForeground);
 }
 
+.tool-result-line.soft {
+  color: var(--vscode-descriptionForeground);
+  font-style: italic;
+}
+
 .tool-result-prefix {
   opacity: 0.6;
   flex-shrink: 0;
@@ -367,12 +412,12 @@ body {
   font-size: 0.85em;
 }
 
-.approval-box.network-warning {
+.approval-box.risk-warning {
   background-color: var(--vscode-inputValidation-errorBackground);
   border: 1px solid var(--vscode-inputValidation-errorBorder);
 }
 
-.network-warning-banner {
+.risk-warning-banner {
   color: var(--vscode-errorForeground);
   font-weight: 700;
   margin-bottom: 8px;
@@ -385,6 +430,25 @@ body {
   white-space: pre-wrap;
   word-break: break-word;
   font-weight: 600;
+}
+
+.approval-command {
+  margin: 0 0 6px;
+  padding: 6px 8px;
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--vscode-editor-font-family);
+  font-size: var(--vscode-editor-font-size);
+  background: var(--vscode-textCodeBlock-background);
+  border-radius: 3px;
+}
+
+.approval-note {
+  margin-bottom: 6px;
+  font-style: italic;
+  opacity: 0.9;
 }
 
 .approval-buttons {
@@ -555,4 +619,10 @@ body {
 #controls button:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+/* The Send button while the agent works: it stops it. */
+#sendBtn.stop {
+  background-color: var(--vscode-inputValidation-errorBackground, #a1260d);
+  color: var(--vscode-button-foreground);
 }

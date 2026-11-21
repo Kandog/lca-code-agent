@@ -22,7 +22,14 @@ function getSessionsDir(): string {
   return dir;
 }
 
+function isValidId(id: unknown): id is string {
+  return typeof id === 'string' && /^[a-z0-9]{1,40}$/i.test(id);
+}
+
 function sessionFilePath(id: string): string {
+  // Ids are made by generateId(); anything else (e.g. "../../x" in a message from the webview) could point
+  // the load/delete outside the sessions folder.
+  if (!isValidId(id)) throw new Error(`Invalid session id: ${String(id).slice(0, 40)}`);
   return path.join(getSessionsDir(), `${id}.json`);
 }
 
@@ -89,6 +96,7 @@ export function listSessions(): SessionMeta[] {
 }
 
 export function loadSession(id: string): SessionData | null {
+  if (!isValidId(id)) return null;
   const filePath = sessionFilePath(id);
   if (!fs.existsSync(filePath)) return null;
   try {
@@ -99,6 +107,7 @@ export function loadSession(id: string): SessionData | null {
 }
 
 export function deleteSession(id: string): boolean {
+  if (!isValidId(id)) return false;
   const filePath = sessionFilePath(id);
   if (fs.existsSync(filePath)) {
     fs.unlinkSync(filePath);

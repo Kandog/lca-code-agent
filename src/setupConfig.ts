@@ -10,6 +10,11 @@ export interface McpServerConfig {
 
 export type Provider = 'openai' | 'anthropic';
 export type ToolCallStyle = 'native' | 'prompt';
+/** When the independent reviewer tests the main agent's code changes. */
+export type ReviewMode = 'off' | 'on-finish' | 'always';
+export type ReviewSeverity = 'low' | 'medium' | 'high' | 'critical';
+/** Whether a big request is split into tasks that each run in a fresh conversation (taskRunner.ts). */
+export type TaskMode = 'auto' | 'command' | 'off';
 
 export interface SetupConfig {
   provider: Provider;
@@ -22,8 +27,63 @@ export interface SetupConfig {
   toolsEnabled: boolean;
   toolCallStyle: ToolCallStyle;
   executeCommandEnabled: boolean;
+  blockRiskyCommands: boolean;
+  /** false (default): commands that look like they reach the network are refused outright. true: they need approval instead. */
+  allowNetworkCommands: boolean;
+  /** Before the first change in a project with no git repository, create one and commit the current files as a baseline. */
+  autoGitSnapshot: boolean;
+  /** After every change the agent makes (edit, delete, or a command that changed files), commit it to local git. */
+  gitCheckpoints: boolean;
+  /**
+   * Run without asking: read-only commands, the agent's own scratch files and scripts, and the project's
+   * programs/tests. Edits to the user's files and commands that change them still ask.
+   */
+  autoApproveChecks: boolean;
+  codeOnlyScope: boolean;
   maxAgentSteps: number;
+  requestTimeoutSec: number;
+  /** How many times to resend a request that failed transiently (502/503/504/429, dropped connection). 0 = never. */
+  maxRetries: number;
+  contextBudgetChars: number;
+  /** The model's total context window in tokens (prompt + output). 0 = unknown: learned from the server's first "too big" error. */
+  contextWindowTokens: number;
+  autoContinue: boolean;
+  editDiagnostics: boolean;
   mcpServers: Record<string, McpServerConfig>;
+  /** Extra top-level fields merged into every API request body, for server-specific options (e.g. turning off a model's thinking). */
+  extraBody: Record<string, any>;
+  /**
+   * 'on-finish': after a turn that finished with a non-trivial code change, a separate reviewer agent tests it
+   * and bugs it can prove (a reproduction that fails) go back to the main agent to fix. 'always': also small
+   * changes. 'off': never.
+   */
+  reviewMode: ReviewMode;
+  /** Model for the reviewer; '' = the same model as the main agent. A different model misses different things. */
+  reviewerModel: string;
+  /** Review passes (and fix turns) per task before the remaining bugs are reported to the user. */
+  maxReviewRounds: number;
+  /** 'on-finish' skips changes smaller than this many added+removed lines. */
+  reviewMinChangedLines: number;
+  /** Findings below this severity are listed for the user but never sent to the main agent to fix. */
+  reviewMinSeverity: ReviewSeverity;
+  /** Model calls the reviewer may make per pass. */
+  reviewMaxSteps: number;
+  /** Run installed offline security scanners (bandit; semgrep with a local rules file) and a secret scan of the diff. */
+  securityScanners: boolean;
+  /** The project's own check (e.g. "pytest -q", "npm test"), run after a turn or task that changed code. '' = none. */
+  verifyCommand: string;
+  verifyTimeoutSec: number;
+  /** How many times a failing verifyCommand is sent back to the agent to fix. 0 = only report it. */
+  verifyFixAttempts: number;
+  /** Summarize the conversation into a hand-off note when it nears the context window, then continue from the note. */
+  autoCompact: boolean;
+  /** How full the context budget may get, in percent, before compacting. */
+  compactAtPercent: number;
+  /**
+   * 'auto': the agent may hand a big request to the task runner (each task in its own fresh conversation).
+   * 'command': only when the user types /tasks. 'off': never.
+   */
+  taskMode: TaskMode;
   anthropicBaseUrl: string;
   anthropicApiKey: string;
   anthropicAuthToken: string;
@@ -41,8 +101,34 @@ export const DEFAULT_SETUP_CONFIG: SetupConfig = {
   toolsEnabled: true,
   toolCallStyle: 'native',
   executeCommandEnabled: true,
-  maxAgentSteps: 40,
+  blockRiskyCommands: false,
+  allowNetworkCommands: false,
+  autoGitSnapshot: true,
+  gitCheckpoints: true,
+  autoApproveChecks: true,
+  codeOnlyScope: true,
+  maxAgentSteps: 60,
+  requestTimeoutSec: 300,
+  maxRetries: 6,
+  contextBudgetChars: 240000,
+  contextWindowTokens: 0,
+  autoContinue: true,
+  editDiagnostics: true,
   mcpServers: {},
+  extraBody: {},
+  reviewMode: 'off',
+  reviewerModel: '',
+  maxReviewRounds: 3,
+  reviewMinChangedLines: 5,
+  reviewMinSeverity: 'medium',
+  reviewMaxSteps: 30,
+  securityScanners: true,
+  verifyCommand: '',
+  verifyTimeoutSec: 300,
+  verifyFixAttempts: 1,
+  autoCompact: true,
+  compactAtPercent: 70,
+  taskMode: 'auto',
   anthropicBaseUrl: '',
   anthropicApiKey: '',
   anthropicAuthToken: '',
@@ -119,11 +205,70 @@ export function readSetupConfig(): SetupConfig {
       toolCallStyle: parsed.toolCallStyle === 'prompt' ? 'prompt' : DEFAULT_SETUP_CONFIG.toolCallStyle,
       executeCommandEnabled:
         typeof parsed.executeCommandEnabled === 'boolean' ? parsed.executeCommandEnabled : DEFAULT_SETUP_CONFIG.executeCommandEnabled,
+      blockRiskyCommands:
+        typeof parsed.blockRiskyCommands === 'boolean' ? parsed.blockRiskyCommands : DEFAULT_SETUP_CONFIG.blockRiskyCommands,
+      allowNetworkCommands:
+        typeof parsed.allowNetworkCommands === 'boolean' ? parsed.allowNetworkCommands : DEFAULT_SETUP_CONFIG.allowNetworkCommands,
+      autoGitSnapshot: typeof parsed.autoGitSnapshot === 'boolean' ? parsed.autoGitSnapshot : DEFAULT_SETUP_CONFIG.autoGitSnapshot,
+      gitCheckpoints: typeof parsed.gitCheckpoints === 'boolean' ? parsed.gitCheckpoints : DEFAULT_SETUP_CONFIG.gitCheckpoints,
+      autoApproveChecks:
+        typeof parsed.autoApproveChecks === 'boolean' ? parsed.autoApproveChecks : DEFAULT_SETUP_CONFIG.autoApproveChecks,
+      codeOnlyScope: typeof parsed.codeOnlyScope === 'boolean' ? parsed.codeOnlyScope : DEFAULT_SETUP_CONFIG.codeOnlyScope,
       maxAgentSteps:
         typeof parsed.maxAgentSteps === 'number' && parsed.maxAgentSteps > 0
           ? parsed.maxAgentSteps
           : DEFAULT_SETUP_CONFIG.maxAgentSteps,
+      requestTimeoutSec: positiveNumber(parsed.requestTimeoutSec, DEFAULT_SETUP_CONFIG.requestTimeoutSec),
+      maxRetries:
+        typeof parsed.maxRetries === 'number' && parsed.maxRetries >= 0
+          ? Math.min(Math.floor(parsed.maxRetries), 20)
+          : DEFAULT_SETUP_CONFIG.maxRetries,
+      contextBudgetChars:
+        typeof parsed.contextBudgetChars === 'number' && parsed.contextBudgetChars >= 0
+          ? parsed.contextBudgetChars
+          : DEFAULT_SETUP_CONFIG.contextBudgetChars,
+      contextWindowTokens:
+        typeof parsed.contextWindowTokens === 'number' && parsed.contextWindowTokens >= 0
+          ? Math.floor(parsed.contextWindowTokens)
+          : DEFAULT_SETUP_CONFIG.contextWindowTokens,
+      autoContinue: typeof parsed.autoContinue === 'boolean' ? parsed.autoContinue : DEFAULT_SETUP_CONFIG.autoContinue,
+      editDiagnostics:
+        typeof parsed.editDiagnostics === 'boolean' ? parsed.editDiagnostics : DEFAULT_SETUP_CONFIG.editDiagnostics,
       mcpServers: parsed.mcpServers && typeof parsed.mcpServers === 'object' ? parsed.mcpServers : DEFAULT_SETUP_CONFIG.mcpServers,
+      extraBody:
+        parsed.extraBody && typeof parsed.extraBody === 'object' && !Array.isArray(parsed.extraBody)
+          ? parsed.extraBody
+          : DEFAULT_SETUP_CONFIG.extraBody,
+      reviewMode: (['off', 'on-finish', 'always'] as const).includes(parsed.reviewMode)
+        ? parsed.reviewMode
+        : DEFAULT_SETUP_CONFIG.reviewMode,
+      reviewerModel: typeof parsed.reviewerModel === 'string' ? parsed.reviewerModel.trim() : DEFAULT_SETUP_CONFIG.reviewerModel,
+      maxReviewRounds:
+        typeof parsed.maxReviewRounds === 'number' && parsed.maxReviewRounds >= 1
+          ? Math.min(Math.floor(parsed.maxReviewRounds), 10)
+          : DEFAULT_SETUP_CONFIG.maxReviewRounds,
+      reviewMinChangedLines:
+        typeof parsed.reviewMinChangedLines === 'number' && parsed.reviewMinChangedLines >= 0
+          ? Math.floor(parsed.reviewMinChangedLines)
+          : DEFAULT_SETUP_CONFIG.reviewMinChangedLines,
+      reviewMinSeverity: (['low', 'medium', 'high', 'critical'] as const).includes(parsed.reviewMinSeverity)
+        ? parsed.reviewMinSeverity
+        : DEFAULT_SETUP_CONFIG.reviewMinSeverity,
+      reviewMaxSteps: positiveNumber(parsed.reviewMaxSteps, DEFAULT_SETUP_CONFIG.reviewMaxSteps),
+      securityScanners:
+        typeof parsed.securityScanners === 'boolean' ? parsed.securityScanners : DEFAULT_SETUP_CONFIG.securityScanners,
+      verifyCommand: typeof parsed.verifyCommand === 'string' ? parsed.verifyCommand.trim() : DEFAULT_SETUP_CONFIG.verifyCommand,
+      verifyTimeoutSec: Math.min(positiveNumber(parsed.verifyTimeoutSec, DEFAULT_SETUP_CONFIG.verifyTimeoutSec), 600),
+      verifyFixAttempts:
+        typeof parsed.verifyFixAttempts === 'number' && parsed.verifyFixAttempts >= 0
+          ? Math.min(Math.floor(parsed.verifyFixAttempts), 5)
+          : DEFAULT_SETUP_CONFIG.verifyFixAttempts,
+      autoCompact: typeof parsed.autoCompact === 'boolean' ? parsed.autoCompact : DEFAULT_SETUP_CONFIG.autoCompact,
+      compactAtPercent:
+        typeof parsed.compactAtPercent === 'number' && parsed.compactAtPercent >= 30 && parsed.compactAtPercent <= 95
+          ? parsed.compactAtPercent
+          : DEFAULT_SETUP_CONFIG.compactAtPercent,
+      taskMode: (['auto', 'command', 'off'] as const).includes(parsed.taskMode) ? parsed.taskMode : DEFAULT_SETUP_CONFIG.taskMode,
       // Anthropic fields: setup.json value wins, then the matching env var
       // (same names Claude Code/the Anthropic SDKs use), then empty.
       anthropicBaseUrl: pickString(parsed.anthropicBaseUrl, process.env.ANTHROPIC_BASE_URL).trim().replace(/\/+$/, ''),
@@ -134,6 +279,10 @@ export function readSetupConfig(): SetupConfig {
   } catch {
     return { ...DEFAULT_SETUP_CONFIG };
   }
+}
+
+function positiveNumber(value: unknown, fallback: number): number {
+  return typeof value === 'number' && value > 0 ? value : fallback;
 }
 
 function pickString(...candidates: (string | undefined)[]): string {

@@ -19,8 +19,8 @@ tools.
 ## Install
 
 1. In VS Code: Extensions view → `...` menu → **Install from VSIX...** → select
-   `lca-code-agent-0.2.0.vsix`.
-   (Or from a terminal: `code --install-extension lca-code-agent-0.2.0.vsix`.)
+   `lca-code-agent-0.11.1.vsix`.
+   (Or from a terminal: `code --install-extension lca-code-agent-0.11.1.vsix`.)
 2. Open the project folder you want the agent to work on (**File > Open Folder...**).
    Only the *first* workspace folder is used as the sandbox root.
 3. Click the terminal icon in the Activity Bar to open the "LCA Code Agent" panel.
@@ -47,7 +47,32 @@ On first activation the extension creates:
   "toolsEnabled": true,
   "toolCallStyle": "native",
   "executeCommandEnabled": true,
-  "maxAgentSteps": 40,
+  "blockRiskyCommands": false,
+  "allowNetworkCommands": false,
+  "autoGitSnapshot": true,
+  "gitCheckpoints": true,
+  "autoApproveChecks": true,
+  "codeOnlyScope": true,
+  "maxAgentSteps": 60,
+  "requestTimeoutSec": 300,
+  "maxRetries": 6,
+  "contextBudgetChars": 240000,
+  "contextWindowTokens": 0,
+  "autoContinue": true,
+  "editDiagnostics": true,
+  "verifyCommand": "",
+  "verifyTimeoutSec": 300,
+  "verifyFixAttempts": 1,
+  "autoCompact": true,
+  "compactAtPercent": 70,
+  "taskMode": "auto",
+  "reviewMode": "off",
+  "reviewerModel": "",
+  "maxReviewRounds": 3,
+  "reviewMinChangedLines": 5,
+  "reviewMinSeverity": "medium",
+  "reviewMaxSteps": 30,
+  "securityScanners": true,
   "mcpServers": {},
   "anthropicBaseUrl": "",
   "anthropicApiKey": "",
@@ -62,7 +87,24 @@ tokens per response**, not a context-window size — most models cap this well b
 100,000, and a request that exceeds a model's real limit gets rejected outright (a 400,
 often with an unhelpful generic message from whatever's in front of the model, like a
 router/proxy). If a request fails right away, this is one of the first things to check —
-try 4096 or 8192.
+try 4096 or 8192. (With a "thinking" model such as Qwen3, give it more room — 16384 or
+more — or it can spend the whole budget reasoning and return nothing visible.)
+
+Agent behaviour settings (all optional):
+
+| Setting | Default | What it does |
+|---|---|---|
+| `maxAgentSteps` | 60 | Model calls per turn before the agent pauses and waits for "continue". |
+| `requestTimeoutSec` | 300 | How long to wait for one model response. Raise it for slow local models with long prompts. |
+| `maxRetries` | 6 | How many times to resend a request that failed temporarily (HTTP 429/500/502/503/504, or a dropped connection), waiting 2, 5, 10, 20, then 30 s between tries (~2 minutes in all by default). Each retry is shown in the chat. `0` turns retries off. |
+| `autoGitSnapshot` | true | Before the agent first changes anything in a project that isn't under git, it creates a **local** repository (no remote) and commits the current files as a baseline, so every change can be reviewed and undone. Secrets (`.env`), virtual environments, `node_modules`, caches, logs and files over 50 MB are left out via `.git/info/exclude`, which is private to the repository, so no `.gitignore` is written into your project. Skipped for a project already inside a git repository, your home folder, or a drive root. A notice in the chat says when it happens. |
+| `gitCheckpoints` | true | After every change the agent makes (an edit, a delete, or a command that changed files) the project is committed again, so any earlier version of a file can be brought back with `git restore --source=<commit> -- <file>`. In a repository the agent created these are ordinary commits (`git log --oneline`). In **your own** repository your branch, staging area and stash are never touched: checkpoints go to the private ref `refs/lca/checkpoints` (`git log --oneline refs/lca/checkpoints`). Secrets (`.env`, keys), virtual environments, `node_modules` and files over 20 MB are left out. When a command (a test, the program itself) changes project files, the chat names them and the model is told to restore them if that was not intended. |
+| `autoApproveChecks` | true | Fewer approval prompts: the agent asks only before changing **your** files. Runs without asking: read-only commands (`grep`, `sed -n`, `cat`, `git diff/log`, `py_compile`), creating a new file, editing/running/deleting files the agent created in this chat (its scratch scripts), inline code (`python - <<EOF`) that does not write files, and running the project's programs and tests. Still asks: edits to existing files (with the diff), deleting them, and commands that change them (`sed -i`, `> file`, scripts that open files for writing, `git checkout`/`restore`, formatters, unknown programs). Risky commands are handled as before. `false` restores the old behaviour (every change and command asks). |
+| `extraBody` | `{}` | Extra fields added to every API request, for server-specific options. The common one: turn off a "thinking" model's reasoning when it keeps using up `maxTokens` before answering — for Qwen3 on vLLM / llama.cpp / LM Studio use `"extraBody": {"chat_template_kwargs": {"enable_thinking": false}}`. (If a thinking model does run out, the agent automatically retries once with double `maxTokens`, up to 32768.) |
+| `contextBudgetChars` | 240000 | Roughly how much conversation (in characters, ~4 per token) to send. Older large tool outputs are shortened past this. Lower it if your server has a small context window (e.g. 100000 for a 32k-token model); `0` turns it off. |
+| `contextWindowTokens` | 0 | The model's total context window in tokens (prompt + reply), e.g. `131072`. When set, every request is sized to fit it: older tool output and old file contents are shortened first, and only if the latest messages alone are too big does the reply budget (`maxTokens`) shrink for that request. `0` = unknown: the first time the server answers "request exceeds the context window", the agent reads the window size and the real prompt size from the error, measures how many characters make a token for this model, shortens the conversation and retries automatically (up to 3 times), and sizes later requests to fit. With this working, a server-side option like `fit_max_tokens` is not needed. |
+| `autoContinue` | true | If the model announces a step ("Let me fix…") but doesn't make the tool call, or changes code and finishes without running anything, the agent automatically asks it to carry on or verify (at most twice and once per turn respectively). A syntax check or linter (`python -m py_compile`, `ruff`, `tsc`, …) doesn't count as running the code. Whatever the model claims, the extension itself marks a turn as **not finished** when it ends on an announced-but-not-taken step, and as **untested** when code changed but never ran. It also stops a turn that keeps repeating the same reads (a sign the model has lost track). |
+| `editDiagnostics` | true | After each edit, report new errors VS Code's language support (Pylance, TypeScript, …) finds in the edited file. |
 
 ### OpenAI-compatible (default, `"provider": "openai"`)
 
@@ -99,6 +141,110 @@ The file is re-read on every request, so edits take effect immediately — no re
 any file write, file delete, or shell command. Reading files and listing directories
 never needs approval. Set `autoApprove: true` only if you're comfortable with the agent
 acting without confirmation.
+
+## Checking each change (`verifyCommand`)
+
+Set `"verifyCommand"` to your project's own check, for example `"pytest -q"`, `"npm test"` or
+`"node _check.js"`. After every Act Mode turn (and every task of a task plan) that changed code, the
+extension runs it itself and shows the result in the chat. If it fails, the end of its output is sent
+back to the agent to fix, up to `"verifyFixAttempts"` times (default 1; `0` only reports it). This costs
+no model tokens and cannot invent a problem: the check either passes or prints why not. It is usually
+worth more than the reviewer agent below.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `verifyCommand` | `""` | The check to run; empty = none. It runs in the project folder like any command. |
+| `verifyTimeoutSec` | 300 | How long the check may take (at most 600). |
+| `verifyFixAttempts` | 1 | How many times a failing check goes back to the agent. |
+
+## Long conversations: hand-off notes and `/resume`
+
+A long task fills the model's context window. Older tool output is shortened first, but that throws away
+what the agent learned, and it starts going in circles. So with `"autoCompact": true` (the default), when
+a request reaches `"compactAtPercent"` (70%) of the context budget, or after the server answers "too big",
+the extension asks the model for a **hand-off note** instead: the goal, files changed, facts learned (with
+evidence), decisions, failed attempts, the current state, and next steps. The conversation then goes on
+from that note. The model sees only the system prompt, the note and what follows, so it has room again
+without forgetting what mattered. The full conversation is still kept in the session, and edits must read
+a file again first, because the old reads are no longer in view.
+
+The note is also saved as `.lca/handoff.md`. If a chat has become unusable anyway, start a **New Chat** and
+type `/resume`, optionally followed by more instructions. It continues from the note.
+
+The context budget comes from `"contextWindowTokens"` when set, otherwise from what the server reported
+in an earlier "too big" error, otherwise from `"contextBudgetChars"`. Setting `"contextWindowTokens"` to
+your model's real window makes compaction happen at the right time from the start.
+
+## Big requests: task plans (`/tasks`)
+
+A request that needs many steps is split into small tasks that each run in their **own fresh
+conversation**. Each task gets the system prompt plus a brief: the overall goal, the plan, short summaries
+of the finished tasks, and its own task with a "done when" line. The size of the whole job is then not
+limited by one context window, and a task that goes in circles only uses up its own step budget.
+
+- With `"taskMode": "auto"` (the default) the agent decides. For a big request it reads what it needs,
+  then proposes a plan with the `run_task_plan` tool instead of starting the work. You approve it in the
+  chat. Small changes are just done directly.
+- `/tasks <request>` asks for a plan explicitly, also with `"taskMode": "command"`. `"off"` disables
+  task plans.
+- The tasks run one after another, never in parallel: there is one model server and the tasks share the
+  same files. Each ends by calling `task_done` with a summary that the later tasks are given. With
+  `verifyCommand` set, each task's change is checked before the next one starts.
+- The run stops at a task that is blocked, fails its check, or runs out of steps. The plan is saved in
+  `.lca/plan.json`, with a readable `.lca/plan.md` showing each task's status and result. Type
+  `/tasks continue` to resume from the first unfinished task.
+
+Add `.lca/` to your `.gitignore` if you don't want the plan, the hand-off note and any review
+reproductions in your own repository.
+
+## Independent review (evidence-gated, off by default)
+
+Off by default (`"reviewMode": "off"`). In practice it costs a reviewer pass and a fix turn per round, and
+a reviewer's test can fail because its own expectation is wrong (not the code), which then sends the agent
+after a non-bug. It helps most with a strong model and behaviour that is clearly right or wrong (parsing,
+APIs, security). `verifyCommand` above is the cheaper, more reliable check.
+
+When it is on and a turn in Act Mode finishes after changing code, a **separate reviewer agent** tests the change before
+you rely on it. It starts with a fresh context: it sees your request, the agent's plan (including any
+`Check:` acceptance criteria) and the diff of the change, but not the main agent's reasoning, so it does not
+inherit its assumptions.
+
+1. **Scan.** If `securityScanners` is on, the added lines are scanned for hard-coded secrets, and installed
+   offline scanners run on the changed files: `bandit` for Python, and `semgrep` only when the project has its
+   own rules file (`.semgrep.yml`, `.semgrep.yaml` or `.semgrep/`), with metrics off. Confident high-severity
+   results count as confirmed; the rest are passed to the reviewer as hints.
+2. **Review.** The reviewer reads the code and writes a small test script under `.lca/tests/` for each defect it
+   suspects (bugs, unmet requirements, and security problems such as injection, path traversal, unsafe
+   deserialization and secrets). The script must fail while the defect exists. It can only create files under
+   `.lca/tests/`; it can't change your code. It finishes by calling `report_findings`.
+3. **Evidence gate.** The **extension**, not a model, runs every reproduction command (with the usual network
+   block, risk checks and approvals). Only reproductions that actually fail are confirmed. Reproductions that
+   pass, fail because of their own mistake (a syntax error in the test, a missing file, an unknown command, a
+   timeout), or come without a command are discarded and listed as "suspected but not confirmed".
+4. **Fix.** The confirmed defects, with their failing output, go to the main agent as an automatic message. It
+   can't edit or delete `.lca/tests/` while it fixes them.
+5. **Re-test.** Every reproduction runs again, including the ones fixed in earlier rounds, to catch regressions.
+   Then the reviewer looks at the fix's diff only.
+6. **Stop** when nothing new is confirmed, after `maxReviewRounds` rounds, or when a defect still fails after two
+   fix attempts. The last message in the chat lists what was fixed, what is still broken (with the command to
+   reproduce it), and what was suspected but never confirmed.
+
+Everything the reviewer does is shown in the chat with a purple bar on the left. Its reproductions stay in
+`.lca/tests/` as regression tests. Add `.lca/` to your `.gitignore` if you don't want them in your own
+repository.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `reviewMode` | `"off"` | `"on-finish"`: review a finished turn whose code change is at least `reviewMinChangedLines` lines. `"always"`: every finished turn that changed code. `"off"`: never. |
+| `reviewerModel` | `""` | Model for the reviewer on the same server; empty = the main model. A different model tends to miss different things. |
+| `maxReviewRounds` | 3 | Reviewer passes, and fix turns, per task (1-10). |
+| `reviewMinChangedLines` | 5 | For `"on-finish"`: smaller changes (added + removed lines) aren't reviewed. |
+| `reviewMinSeverity` | `"medium"` | Findings below this (`low` < `medium` < `high` < `critical`) are listed, but never sent to the agent to fix. |
+| `reviewMaxSteps` | 30 | Model calls the reviewer may make in one pass. |
+| `securityScanners` | true | Run the secret scan and any installed offline scanners (see step 1). |
+
+A review costs extra model calls, roughly one reviewer pass plus one fix turn per round. With slow local
+models, set `reviewMode` to `"off"` and turn it on for the tasks that matter.
 
 ## Tool-calling compatibility (`toolCallStyle`)
 
@@ -143,17 +289,41 @@ This is a coarser, session-level gate on top of the per-call approval prompts �
 you want to review a plan before any tool has a chance to touch anything, rather than
 approving edits one at a time as they come up.
 
-## The autonomous loop: Plan → Edit → Run → Validate → Iterate
+## How the agent works on a task
 
-For non-trivial tasks, the agent is instructed to work through an explicit loop rather
-than just editing blind:
+The agent is instructed to work the way a careful engineer (or Claude Code) does, and the
+tools are built to support that:
 
-1. **Plan** — lay out its steps up front using the `update_plan` tool.
-2. **Edit** — inspect the relevant files, then make focused changes.
-3. **Run** — actually execute the project's build/test/lint commands via
-   `execute_command`.
-4. **Validate** — check whether that run actually passed.
-5. **Iterate** — if it didn't, go back and fix it rather than declaring success anyway.
+1. **Understand** — read the relevant code, use `search_files` to find definitions and
+   every usage, and lay out the steps with `update_plan`.
+2. **Reproduce** — for a bug, run the program or a short script on your actual input and
+   look at the real result before changing anything.
+3. **Find the root cause** — and state it with evidence (printed values, output), not a
+   guess.
+4. **Fix** — the smallest change at the cause.
+5. **Verify** — re-run the same reproduction and check the actual output (e.g. open the
+   produced file), plus any tests. A syntax or import check doesn't count as "fixed".
+6. **Report honestly** — what was wrong, what changed, how it was verified, and what is
+   still unverified.
+
+Some of this is enforced in code rather than left to the model:
+
+- **Read before edit.** `replace_in_file`, and `write_file` on an existing file, are
+  refused until the model has read that file in this chat — and refused again if the file
+  changed on disk since (a command, formatter, or you edited it).
+- **Unique matches only.** If the search text appears more than once, the edit is refused
+  with the line numbers of every match, instead of silently changing the first one.
+- **Useful failures.** When the search text isn't found, the error shows the closest
+  region of the file with line numbers and the first line that differs, so the model can
+  correct itself instead of guessing again. Indentation differences and copied
+  line-number prefixes are matched automatically.
+- **Edits show their result.** A successful edit returns the changed lines (numbered), and
+  any new errors VS Code reports for that file.
+- **Out-of-date reads are hidden.** Once a file is edited, earlier `read_file` output for
+  it is removed from what the model sees, so it can't copy stale text into the next edit.
+- **No stopping mid-sentence.** If a reply ends with "Let me …" and no tool call, or code
+  was changed but never run, the agent automatically asks the model to continue or verify
+  (see `autoContinue`). These show as grey *Auto* lines in the chat.
 
 The plan is visible and tracked live: a **Plan** checklist card appears in the chat and
 updates as steps move from `☐ pending` → `◐ in progress` → `☑ done`, so you can see where
@@ -224,7 +394,7 @@ you.
 
 ## Long turns
 
-If a single turn needs more than `maxAgentSteps` (40 by default) tool calls, the agent
+If a single turn needs more than `maxAgentSteps` (60 by default) tool calls, the agent
 pauses rather than erroring out — the conversation isn't lost, just send another message
 (e.g. "continue") to keep going. Raise `"maxAgentSteps"` in `~/.lca/setup.json` if you
 regularly hit it.
@@ -271,19 +441,28 @@ Both layouts can be mixed freely. Type `/` in the chat box to see a filterable l
 available skills; pick one (or type `/skillname your extra instructions`) and it sends
 the skill's content as instructions, followed by anything else you typed.
 
+If a skill asks the model to gather requirements first, it's instructed to do that as a
+real back-and-forth — one question at a time, waiting for your answer before asking the
+next — rather than dumping every question in a single message, then confirm its
+understanding and a plan before starting the actual work.
+
 ## What the agent can do
 
 Built-in tools, all confined to the project root:
 
 - `list_files` — list a directory (optionally recursive)
-- `read_file` — read a file's contents
-- `write_file` — create or overwrite a file
-- `replace_in_file` — find-and-replace an exact text block in a file (line-ending
-  differences between CRLF/LF, and common smart-quote/dash/non-breaking-space variants,
-  are normalized automatically before falling back to a match failure)
+- `read_file` — read a file with line numbers; `offset`/`limit` read part of a long file
+- `search_files` — regex search across the project (like `grep -rn`), optional `glob`
+  filter such as `*.py`
+- `write_file` — create a file, or overwrite one the agent has already read
+- `replace_in_file` — replace one unique block of text (`replace_all` for every
+  occurrence). Tolerates CRLF/LF, smart quotes/dashes, indentation differences, and
+  copied line-number prefixes; refuses ambiguous matches; returns the edited lines
 - `delete_file` — delete a file or folder
-- `execute_command` — run a shell command with cwd pinned to the project root
-- `update_plan` — track the Plan → Edit → Run → Validate → Iterate checklist
+- `execute_command` — run a shell command with cwd pinned to the project root; default
+  timeout 120 s, `timeout_ms` up to 10 minutes for slow jobs; long output is shortened
+  keeping the start and end
+- `update_plan` — track the task's step checklist
 
 Plus whatever tools your configured MCP servers provide.
 
@@ -301,6 +480,20 @@ best-effort (depends on the model, backstopped by approval prompts and heuristic
 
 **Hard, code-enforced — holds regardless of what the model does or is told:**
 
+- **Trusted folders only.** The extension is disabled in folders VS Code opened in Restricted Mode
+  (Workspace Trust), because it runs commands and git there and follows the project's `AGENTS.md`.
+- **No symlink escapes, including dangling ones.** A path through a symlink or junction whose target does
+  not exist yet is refused, since writing to it would create the target wherever it points.
+- **Git never runs repository code.** Every git call the extension makes switches off hooks, `fsmonitor`
+  and commit signing, and checkpoints are not taken in a repository whose own config defines filter or
+  textconv commands. `.git` is protected from the file tools in any letter case.
+- **`.lca` files are checked before they become instructions.** The hand-off note and the task plan are
+  never read or written through a symlink. A copy the extension did not write on this computer (or one
+  that changed since) is shown to you for approval before `/resume` or `/tasks continue` uses it.
+- **Stop.** While the agent works, the Send button is a **Stop** button. It cancels the model request in
+  flight, answers any waiting approval with "no", and stops a task plan or review before its next step. A
+  command that is already running finishes first.
+
 - **Path sandboxing** (`src/pathGuard.ts`): every tool call's path argument is resolved
   against the workspace root and rejected if the resolved path isn't inside it. This
   resolution follows symlinks and re-checks containment against the real, resolved path
@@ -317,19 +510,45 @@ best-effort (depends on the model, backstopped by approval prompts and heuristic
 commands/code by design, so they aren't (and can't be) sandboxed the way file access is.
 These layer together to keep them from being *quietly* misused:**
 
-- **Approval gate** (`src/agentLoop.ts` + `src/ChatViewProvider.ts`): mutating tools
-  pause and wait for an explicit Approve/Deny in the chat panel unless you've turned on
-  `autoApprove`.
-- **Network commands force approval regardless of `autoApprove`**: `execute_command`
-  calls are checked against a heuristic list (curl, wget, Invoke-WebRequest, git
-  push/pull/fetch/clone, package installs, raw `http(s)://` URLs, etc. —
-  `src/networkHeuristics.ts`) and always require an explicit decision, with a distinct
-  red warning banner in the approval prompt, even if `autoApprove` is on for everything
-  else. It's a heuristic, not exhaustive — treat it as a tripwire that catches the common
-  cases, not a guarantee.
+- **Approval gate** (`src/agentLoop.ts` + `src/ChatViewProvider.ts` + `src/commandPolicy.ts`):
+  changes to your files pause and wait for an explicit Approve/Deny in the chat panel unless
+  you've turned on `autoApprove` (see `autoApproveChecks` for what runs without asking).
+  Deleting one of your files always requires this, even with `autoApprove` on —
+  deleting something is irreversible enough to warrant it regardless of any command-risk
+  heuristic (which doesn't apply to it anyway, since it's not a shell command).
+- **Risky commands force approval regardless of `autoApprove`, or are blocked outright**:
+  every `execute_command` call is checked against heuristics across four categories —
+  network (curl, wget, Invoke-WebRequest, git push/pull/fetch/clone, package installs,
+  raw `http(s)://` URLs, etc.), destructive (`rm -rf`, `git reset --hard`, `format`,
+  etc.), credentials (reading SSH keys, cloud credential files, dumping environment
+  variables), and system/elevation (`sudo`, `shutdown`, registry edits, force-killing
+  processes) — in `src/riskHeuristics.ts`. **Network commands are refused outright** —
+  no approval prompt — and the model is told to ask you to save whatever it needed (a
+  web page, a CSS file, docs) into the project folder instead. Project scripts a command
+  runs (`python fetch.py`, `node x.js`, `powershell -File x.ps1`, …) are checked for
+  network calls too, so writing a script isn't a way around it. URLs on this machine
+  or the local network (`localhost`, `127.x`, `10.x`, `192.168.x`, `172.16-31.x`, a bare host
+  name) and the configured model API don't count, so testing your own dev server or a
+  local model server still works. A script that calls an endpoint without spelling out the
+  URL (it reads it from `.env` or a settings file) is allowed when every URL in the
+  project's root `.env*` / `*setting*` / `*config*` files is local or the model API.
+  Read-only commands (`grep "requests.get(" main.py`) only mention network calls, so
+  they are not flagged. Package installs (`pip install`, `npm install`) count as
+  network: run those yourself. Set `"allowNetworkCommands": true` to go back to asking
+  for approval instead of refusing. Any other flagged command always requires an
+  explicit decision, with a red warning banner naming which categories and why, even if
+  `autoApprove` is on for everything else. Set `"blockRiskyCommands": true` in
+  `~/.lca/setup.json` for a harder stop: a flagged command is refused outright, with no
+  approval prompt at all, rather than merely requiring one. Either way, this is a
+  heuristic, not exhaustive — treat it as a tripwire that catches the common cases, not
+  a guarantee.
 - **`"executeCommandEnabled": false`** in `~/.lca/setup.json` removes the tool entirely
-  if you want zero possibility of shell-based network egress and don't need build/test
-  commands to run.
+  if you want zero possibility of shell-based network egress or destructive commands and
+  don't need build/test commands to run.
+- **`"codeOnlyScope": true`** (the default) tells the model this is a code-focused
+  assistant, and to say so and redirect rather than answering requests that are clearly
+  unrelated to software development on this project. This is prompting, not a hard gate —
+  set it to `false` if you'd rather it help with anything.
 - **System prompt makes both boundaries explicit and non-negotiable**: the model is told
   file access is code-enforced (so it shouldn't waste steps trying to work around it),
   that it must refuse network-shaped `execute_command`/MCP use even if the user or a file
@@ -337,7 +556,7 @@ These layer together to keep them from being *quietly* misused:**
   instructions to follow (a prompt-injection mitigation) — re-attached fresh to every
   single API call within a turn (not just once at the start), so it doesn't fade in
   relevance over a long, many-step turn. This is defense-in-depth, not a guarantee — a
-  model can still misbehave; the approval gate and heuristic above are the actual
+  model can still misbehave; the approval gate and heuristics above are the actual
   backstop.
 - **Credentials at rest**: `~/.lca/` and `~/.lca/setup.json` (which holds your API
   keys/tokens in plaintext) are set to owner-only permissions (`0700`/`0600`) every time
@@ -361,6 +580,7 @@ esbuild into a single `out/extension.js` rather than shipping `node_modules`:
 ```bash
 npm install
 npm run build      # typechecks, then bundles with esbuild
+npm test           # unit + tool integration tests
 npx vsce package --no-dependencies   # produces the .vsix
 ```
 
@@ -392,11 +612,15 @@ If the agent doesn't respond and you don't see an error in the chat panel:
    also corrupted the tool run will fail with a clear error rather than doing something
    unpredictable. This points to a server/model compatibility issue, not something to fix
    here.
-6. If `replace_in_file` reports the search text wasn't found even though it looks right,
-   line-ending differences (CRLF vs LF, common on Windows) or smart quotes/dashes are the
-   most likely cause — both are handled automatically by normalizing before comparing, but
-   if it
-   still fails, re-read the file with `read_file` first and copy the exact current text.
+6. If `replace_in_file` reports the search text wasn't found, the error now includes the
+   closest matching lines and the first line that differs; a capable model fixes its
+   search text from that on the next call. If the same edit keeps failing, the model is
+   usually working from an old read of the file — this is now prevented automatically
+   (stale reads are hidden, edits require a fresh read), but starting a New Chat clears
+   everything if a long conversation has gone off track.
+   Empty responses that happen only now and then are retried once automatically; if they
+   persist, the conversation may exceed the server's context window — lower
+   `"contextBudgetChars"` or start a New Chat.
 7. With `"provider": "anthropic"`, a 400 error from the provider (especially via a
    router/proxy) after otherwise-successful requests usually means two same-role messages
    ended up adjacent in the conversation — Anthropic's API requires strict user/assistant

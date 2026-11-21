@@ -1,11 +1,28 @@
 import { readSetupConfig, getSetupFilePath, SetupConfig } from './setupConfig';
 import { log, logError } from './logger';
 import { anthropicChatCompletion } from './anthropicClient';
-import { ChatMessage, ToolDefinition, CompletionResult } from './types';
+import {
+  ChatMessage,
+  ToolDefinition,
+  CompletionResult,
+  TransientApiError,
+  StoppedError,
+  isTransientStatus,
+  parseRetryAfter,
+  linkAbort,
+} from './types';
 
 export type { ChatMessage, ToolDefinition, CompletionResult } from './types';
 
-const REQUEST_TIMEOUT_MS = 120_000;
+// Waits before each retry of a transient failure (502, 503, 429, dropped connection);
+// the last value repeats. With the default 6 retries that's ~2 minutes in all,
+// enough to ride out a gateway whose upstream model is restarting.
+const RETRY_DELAYS_SEC = [2, 5, 10, 20, 30];
+const MAX_RETRY_AFTER_SEC = 60;
+
+/** Called before each retry wait so the UI can show that the request is being retried, not stuck. */
+export type RetryNotifier = (info: { attempt: number; maxRetries: number; waitSec: number; reason: string }) => void;
+
 
 /**
  * Sends a single chat completion request. This is the ONLY network call this
@@ -18,20 +35,62 @@ const REQUEST_TIMEOUT_MS = 120_000;
  * dispatch, UI) works with the same ChatMessage/ToolDefinition shape
  * regardless of which provider is active.
  */
-export async function chatCompletion(messages: ChatMessage[], tools: ToolDefinition[]): Promise<CompletionResult> {
-  const cfg = readSetupConfig();
+export async function chatCompletion(
+  messages: ChatMessage[],
+  tools: ToolDefinition[],
+  opts: {
+    onRetry?: RetryNotifier;
+    maxTokens?: number;
+    /** Another model on the same server (e.g. the reviewer's). */
+    model?: string;
+    /** The user's Stop: aborts the request in flight and any retry wait. */
+    signal?: AbortSignal;
+  } = {}
+): Promise<CompletionResult> {
+  const { onRetry } = opts;
+  const baseCfg = readSetupConfig();
+  // A one-off larger output budget (e.g. after a thinking model ran out) without touching setup.json.
+  let cfg = opts.maxTokens ? { ...baseCfg, maxTokens: opts.maxTokens } : baseCfg;
+  if (opts.model) cfg = cfg.provider === 'anthropic' ? { ...cfg, anthropicModel: opts.model } : { ...cfg, model: opts.model };
   const effectiveTools = cfg.toolsEnabled ? tools : [];
+  const startedAt = Date.now();
 
-  if (cfg.provider === 'anthropic') {
-    return anthropicChatCompletion(messages, effectiveTools, cfg);
+  for (let attempt = 0; ; attempt++) {
+    try {
+      if (opts.signal?.aborted) throw new StoppedError();
+      if (cfg.provider === 'anthropic') {
+        return await anthropicChatCompletion(messages, effectiveTools, cfg, opts.signal);
+      }
+      return await openaiCompatibleChatCompletion(messages, effectiveTools, cfg, opts.signal);
+    } catch (err) {
+      if (!(err instanceof TransientApiError)) throw err;
+      if (attempt >= cfg.maxRetries) {
+        if (attempt === 0) throw err;
+        const elapsedSec = Math.round((Date.now() - startedAt) / 1000);
+        throw new TransientApiError(
+          `${err.message}\n\nThe server kept failing for ${elapsedSec}s (${attempt + 1} attempts), so it looks down ` +
+            'or overloaded rather than briefly unavailable - this is a server-side problem, not your request. Your ' +
+            'conversation is kept: send "continue" once the server is back. To wait longer automatically, raise ' +
+            `"maxRetries" (now ${cfg.maxRetries}) in ${getSetupFilePath()}.`
+        );
+      }
+      const waitSec = Math.min(err.retryAfterSec ?? RETRY_DELAYS_SEC[Math.min(attempt, RETRY_DELAYS_SEC.length - 1)], MAX_RETRY_AFTER_SEC);
+      const reason = err.message.split('\n')[0].slice(0, 200);
+      log(`Transient API failure (${reason}); retry ${attempt + 1}/${cfg.maxRetries} in ${waitSec}s.`);
+      onRetry?.({ attempt: attempt + 1, maxRetries: cfg.maxRetries, waitSec, reason });
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, waitSec * 1000);
+        opts.signal?.addEventListener('abort', () => (clearTimeout(timer), resolve()), { once: true });
+      });
+    }
   }
-  return openaiCompatibleChatCompletion(messages, effectiveTools, cfg);
 }
 
 async function openaiCompatibleChatCompletion(
   messages: ChatMessage[],
   effectiveTools: ToolDefinition[],
-  cfg: SetupConfig
+  cfg: SetupConfig,
+  signal?: AbortSignal
 ): Promise<CompletionResult> {
   const { baseUrl, apiKey, model, temperature, maxTokens, toolsEnabled } = cfg;
 
@@ -64,6 +123,7 @@ async function openaiCompatibleChatCompletion(
     temperature,
     max_tokens: maxTokens,
     stream: false,
+    ...cfg.extraBody,
   };
 
   log(
@@ -73,7 +133,8 @@ async function openaiCompatibleChatCompletion(
   log(`Request body: ${bodyText.slice(0, 4000)}${bodyText.length > 4000 ? ' ...(truncated)' : ''}`);
 
   const controller = new AbortController();
-  const timeoutHandle = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeoutHandle = setTimeout(() => controller.abort(), cfg.requestTimeoutSec * 1000);
+  linkAbort(signal, controller);
 
   let response: Response;
   try {
@@ -84,23 +145,34 @@ async function openaiCompatibleChatCompletion(
       signal: controller.signal,
     });
   } catch (err: any) {
+    if (signal?.aborted) throw new StoppedError();
     const isTimeout = err?.name === 'AbortError';
     const message = isTimeout
-      ? `Request to ${url} timed out after ${REQUEST_TIMEOUT_MS / 1000}s with no response from the server.`
+      ? `Request to ${url} timed out after ${cfg.requestTimeoutSec}s with no response from the server. Large prompts on a local model can be slow; raise "requestTimeoutSec" in ${getSetupFilePath()} if needed.`
       : `Could not reach ${url}. Check that "baseUrl" in ${getSetupFilePath()} is correct and the server is running. (${err.message})`;
     logError('chatCompletion: fetch failed', err);
-    throw new Error(message);
+    // A timeout already waited the full requestTimeoutSec, so don't repeat it; a dropped connection is worth a retry.
+    throw isTimeout ? new Error(message) : new TransientApiError(message);
   } finally {
     clearTimeout(timeoutHandle);
   }
 
-  const rawText = await response.text();
+  let rawText: string;
+  try {
+    rawText = await response.text();
+  } catch (err) {
+    if (signal?.aborted) throw new StoppedError();
+    throw err;
+  }
   log(`Response: ${response.status} ${response.statusText}, ${rawText.length} bytes`);
   log(`Response body: ${rawText.slice(0, 4000)}${rawText.length > 4000 ? ' ...(truncated)' : ''}`);
 
   if (!response.ok) {
     logError(`API request failed (${response.status} ${response.statusText})`, rawText.slice(0, 2000));
-    throw new Error(`API request failed (${response.status} ${response.statusText}): ${rawText.slice(0, 800)}`);
+    const message = `API request failed (${response.status} ${response.statusText}): ${rawText.slice(0, 800)}`;
+    throw isTransientStatus(response.status)
+      ? new TransientApiError(message, parseRetryAfter(response.headers.get('retry-after')))
+      : new Error(message);
   }
 
   let data: any;
@@ -123,7 +195,11 @@ async function openaiCompatibleChatCompletion(
     logError('Response JSON had no choices[0].message', rawText.slice(0, 2000));
     throw new Error('API response did not contain a valid choice/message.');
   }
-  return { message: choice.message };
+  return {
+    message: choice.message,
+    finishReason: choice.finish_reason || undefined,
+    servedModel: typeof data.model === 'string' ? data.model : undefined,
+  };
 }
 
 /**

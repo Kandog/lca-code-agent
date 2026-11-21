@@ -47,9 +47,20 @@ export function resolveSafePath(inputPath: string): string {
 
   // Treat every incoming path as relative to root unless it's already
   // absolute; either way we normalize and then verify containment.
-  const candidate = path.isAbsolute(inputPath)
+  let candidate = path.isAbsolute(inputPath)
     ? path.normalize(inputPath)
     : path.normalize(path.join(root, inputPath));
+
+  // Models often write "/app.py" to mean "app.py at the project root". On
+  // Windows that's actually C:\app.py (the drive root), and on POSIX it's the
+  // filesystem root - both outside the project, so it would be refused even
+  // though the intent was clear. When such a rooted path isn't inside the
+  // project, read it as project-relative instead. Real drive-letter paths
+  // (C:\...) and UNC paths (\\server\...) are left alone and still checked.
+  const rootedWithoutDrive = /^[\\/](?![\\/])/.test(inputPath);
+  if (rootedWithoutDrive && !isContained(root, candidate)) {
+    candidate = path.normalize(path.join(root, inputPath.replace(/^[\\/]+/, '')));
+  }
 
   if (!isContained(root, candidate)) {
     throw new PathGuardError(
@@ -115,6 +126,15 @@ export async function resolveSafePathReal(inputPath: string): Promise<string> {
     } catch (err: any) {
       if (err instanceof PathGuardError) throw err;
       if (err.code === 'ENOENT') {
+        // A dangling symlink also reports ENOENT, but writing to it creates its target - wherever that is.
+        // Only a path that truly does not exist may be resolved through its parent.
+        const isLink = await fsp.lstat(current).then((s) => s.isSymbolicLink(), () => false);
+        if (isLink) {
+          throw new PathGuardError(
+            `Access denied: "${inputPath}" is (or goes through) a symlink whose target does not exist, so where it ` +
+              'leads cannot be checked.'
+          );
+        }
         const parent = path.dirname(current);
         if (parent === current) {
           // Walked all the way up without finding an existing ancestor

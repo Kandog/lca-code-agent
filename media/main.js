@@ -179,7 +179,10 @@
     switch (toolName) {
       case 'list_files':
         return args.path || '.';
+      case 'search_files':
+        return (args.pattern || '') + (args.glob ? ', ' + args.glob : '') + (args.path ? ' in ' + args.path : '');
       case 'read_file':
+        return (args.path || '') + (args.offset ? ':' + args.offset : '');
       case 'write_file':
       case 'replace_in_file':
       case 'delete_file':
@@ -201,6 +204,7 @@
     const verbs = {
       list_files: 'List',
       read_file: 'Read',
+      search_files: 'Search',
       write_file: 'Write',
       replace_in_file: 'Edit',
       delete_file: 'Delete',
@@ -227,26 +231,47 @@
     scrollToBottom();
   }
 
+  // Edit refusals the agent is expected to recover from by itself (it gets
+  // the full message and retries). Shown as a quiet note, not a red error,
+  // since there's nothing for the user to do. Anything else stays an error.
+  const RECOVERABLE_EDIT_ERRORS = [
+    [/"search" text was not found/, "Edit not applied yet: the text to replace didn't match the file. The agent has the details and will adjust."],
+    [/"search" text matches \d+ places/, 'Edit not applied yet: the text matched more than one place. The agent will make it more specific.'],
+    [/have not read .* in this conversation/, 'Edit held until the agent reads the file first.'],
+    [/has changed on disk since you last read/, 'Edit held: the file changed since the agent read it, so it will re-read it first.'],
+    [/"search" and "replace" are identical/, 'Edit skipped: it would not change anything.'],
+  ];
+
+  function recoverableEditSummary(toolName, output) {
+    if (toolName !== 'replace_in_file' && toolName !== 'write_file') return null;
+    for (const [pattern, summary] of RECOVERABLE_EDIT_ERRORS) {
+      if (pattern.test(output)) return summary;
+    }
+    return null;
+  }
+
   function appendToolResult(ok, toolName, output) {
     if (toolName === 'update_plan') return; // the plan card already shows this
     output = output || '';
-    const div = el('div', 'tool-result-line ' + (ok ? 'ok' : 'err'));
+    const softSummary = ok ? null : recoverableEditSummary(toolName, output);
+    const div = el('div', 'tool-result-line ' + (ok ? 'ok' : softSummary ? 'soft' : 'err'));
     div.appendChild(el('span', 'tool-result-prefix', '⎿'));
 
     const lines = output.split('\n');
-    const isLong = lines.length > 6 || output.length > 500;
-    const preview = isLong ? lines.slice(0, 6).join('\n') + '\n…' : output;
+    const isLong = !!softSummary || lines.length > 6 || output.length > 500;
+    const preview = softSummary || (isLong ? lines.slice(0, 6).join('\n') + '\n…' : output);
 
     const textSpan = el('span', 'tool-result-text', preview);
     div.appendChild(textSpan);
 
     if (isLong) {
       let expanded = false;
-      const toggle = el('button', 'tool-result-toggle', 'Show more');
+      const moreLabel = softSummary ? 'Details' : 'Show more';
+      const toggle = el('button', 'tool-result-toggle', moreLabel);
       toggle.addEventListener('click', () => {
         expanded = !expanded;
         textSpan.textContent = expanded ? output : preview;
-        toggle.textContent = expanded ? 'Show less' : 'Show more';
+        toggle.textContent = expanded ? 'Hide' : moreLabel;
       });
       div.appendChild(toggle);
     }
@@ -255,10 +280,10 @@
     scrollToBottom();
   }
 
-  function appendToolDenied(toolName) {
+  function appendToolDenied(toolName, reason) {
     const div = el('div', 'tool-line denied');
     div.appendChild(el('span', 'tool-bullet', '✕'));
-    div.appendChild(el('span', 'tool-text', ' ' + toolName + ' — denied by user'));
+    div.appendChild(el('span', 'tool-text', ' ' + toolName + ' — ' + (reason || 'denied by user')));
     messagesEl.appendChild(div);
     scrollToBottom();
   }
@@ -317,6 +342,17 @@
   }
 
   function handleAgentEvent(event) {
+    // The reviewer agent's output is marked so it can't be mistaken for the main agent's.
+    const before = messagesEl.lastElementChild;
+    renderAgentEvent(event);
+    if (event.actor === 'reviewer') {
+      for (let n = before ? before.nextElementSibling : messagesEl.firstElementChild; n; n = n.nextElementSibling) {
+        if (n !== thinkingEl) n.classList.add('by-reviewer');
+      }
+    }
+  }
+
+  function renderAgentEvent(event) {
     switch (event.type) {
       case 'assistant_text':
         appendAssistantText(event.text);
@@ -334,10 +370,19 @@
         appendToolResult(event.ok, event.toolName, event.output);
         break;
       case 'tool_denied':
-        appendToolDenied(event.toolName);
+        appendToolDenied(event.toolName, event.reason);
         break;
       case 'step_limit':
         appendMessage('Paused', event.message, 'warning');
+        break;
+      case 'notice':
+        appendMessage('Auto', event.message, 'auto-notice');
+        break;
+      case 'review':
+        appendMessage('Review', event.message, 'review-notice');
+        break;
+      case 'status':
+        appendMessage(event.label || 'Status', event.message, 'status-notice');
         break;
       case 'error':
         appendMessage('Error', event.message, 'error');
@@ -355,7 +400,17 @@
     vscode.postMessage({ type: 'userMessage', text });
   }
 
-  sendBtn.addEventListener('click', send);
+  // While the agent works the same button stops it.
+  let working = false;
+  sendBtn.addEventListener('click', () => {
+    if (working) {
+      sendBtn.disabled = true;
+      sendBtn.textContent = 'Stopping...';
+      vscode.postMessage({ type: 'stop' });
+    } else {
+      send();
+    }
+  });
   newChatBtn.addEventListener('click', () => vscode.postMessage({ type: 'newChat' }));
   saveBtn.addEventListener('click', () => vscode.postMessage({ type: 'saveSession' }));
   logBtn.addEventListener('click', () => vscode.postMessage({ type: 'showLog' }));
@@ -376,16 +431,31 @@
 
   // ---------- approvals (plain, or pointing at the diff tab that opened) ----------
 
-  function showApproval(id, toolName, args, diff, networkWarning) {
-    const box = el('div', 'approval-box' + (networkWarning ? ' network-warning' : ''));
+  const RISK_LABELS = {
+    network: 'reaches the network',
+    destructive: 'destructive / irreversible',
+    credentials: 'accesses credentials/secrets',
+    system: 'affects the system beyond this project',
+  };
 
-    if (networkWarning) {
+  function showApproval(id, toolName, args, diff, riskCategories, riskReasons, note) {
+    riskCategories = riskCategories || [];
+    riskReasons = riskReasons || [];
+    const risky = riskCategories.length > 0;
+    const box = el('div', 'approval-box' + (risky ? ' risk-warning' : ''));
+
+    if (risky) {
+      const labels = riskCategories.map((c) => RISK_LABELS[c] || c).join(', ');
       box.appendChild(
         el(
           'div',
-          'network-warning-banner',
-          '⚠ This command appears to reach the network. This extension is meant to have no internet access beyond ' +
-            'the configured model API — only approve this if you specifically intend it.'
+          'risk-warning-banner',
+          '⚠ Flagged as: ' +
+            labels +
+            '. (' +
+            riskReasons.join('; ') +
+            ') This extension is meant to have no internet access beyond the configured model API and to stay ' +
+            'inside this project — only approve if you specifically intend this.'
         )
       );
     }
@@ -398,10 +468,23 @@
           toolVerb(toolName) + '(' + diff.path + ') — review the diff tab that opened in the editor, then decide below.'
         )
       );
+    } else if (toolName === 'execute_command' && args && typeof args.command === 'string') {
+      box.appendChild(el('div', 'approval-desc', 'Run this command?'));
+      box.appendChild(el('pre', 'approval-command', args.command));
+    } else if (toolName === 'use_project_file' && args && typeof args.content === 'string') {
+      box.appendChild(el('div', 'approval-desc', 'Use ' + args.file + ' as your instructions?'));
+      box.appendChild(el('pre', 'approval-command', args.content));
+    } else if (toolName === 'run_task_plan' && args && Array.isArray(args.tasks)) {
+      box.appendChild(el('div', 'approval-desc', 'Task plan: ' + (args.goal || '')));
+      box.appendChild(el('pre', 'approval-command', args.tasks.join('\n')));
     } else {
       box.appendChild(el('div', 'approval-desc', 'Allow "' + toolName + '" with args: ' + JSON.stringify(args)));
     }
+    if (note) {
+      box.appendChild(el('div', 'approval-note', note));
+    }
 
+    box.dataset.approvalId = id;
     const btnRow = el('div', 'approval-buttons');
 
     const approveBtn = el('button', 'approve', 'Approve');
@@ -525,9 +608,11 @@
         appendMessage('You', msg.text, 'user');
         break;
       case 'thinking':
-        sendBtn.disabled = !!msg.value;
-        inputEl.disabled = !!msg.value;
-        sendBtn.textContent = msg.value ? 'Working...' : 'Send';
+        working = !!msg.value;
+        sendBtn.disabled = false;
+        inputEl.disabled = working;
+        sendBtn.textContent = working ? 'Stop' : 'Send';
+        sendBtn.classList.toggle('stop', working);
         if (msg.value) {
           showThinkingIndicator();
         } else {
@@ -545,7 +630,13 @@
         handleAgentEvent(msg.event);
         break;
       case 'approvalRequest':
-        showApproval(msg.id, msg.toolName, msg.args, msg.diff, msg.networkWarning);
+        showApproval(msg.id, msg.toolName, msg.args, msg.diff, msg.riskCategories, msg.riskReasons, msg.note);
+        break;
+      case 'approvalClosed':
+        // Answered (or denied by Stop) on the extension's side: the box must not stay clickable.
+        messagesEl.querySelectorAll('.approval-box').forEach((b) => {
+          if (b.dataset.approvalId === msg.id) b.remove();
+        });
         break;
       case 'skillList':
         allSkills = msg.skills || [];

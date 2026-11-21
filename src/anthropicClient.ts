@@ -1,8 +1,16 @@
-import { ChatMessage, ToolDefinition, CompletionResult } from './types';
+import {
+  ChatMessage,
+  ToolDefinition,
+  CompletionResult,
+  TransientApiError,
+  StoppedError,
+  isTransientStatus,
+  parseRetryAfter,
+  linkAbort,
+} from './types';
 import { SetupConfig, getSetupFilePath } from './setupConfig';
 import { log, logError } from './logger';
 
-const REQUEST_TIMEOUT_MS = 120_000;
 const ANTHROPIC_VERSION = '2023-06-01';
 const DEFAULT_ANTHROPIC_BASE_URL = 'https://api.anthropic.com';
 
@@ -132,7 +140,8 @@ function fromAnthropicResponse(data: any): ChatMessage {
 export async function anthropicChatCompletion(
   messages: ChatMessage[],
   tools: ToolDefinition[],
-  cfg: SetupConfig
+  cfg: SetupConfig,
+  signal?: AbortSignal
 ): Promise<CompletionResult> {
   const baseUrl = (cfg.anthropicBaseUrl || DEFAULT_ANTHROPIC_BASE_URL).replace(/\/+$/, '');
   const model = cfg.anthropicModel;
@@ -183,35 +192,48 @@ export async function anthropicChatCompletion(
   };
   if (system) body.system = system;
   if (tools.length) body.tools = toAnthropicTools(tools);
+  Object.assign(body, cfg.extraBody);
 
   log(`POST ${url} | model=${model} | messages=${anthropicMessages.length} | tools=${tools.length} | provider=anthropic`);
   const bodyText = JSON.stringify(body);
   log(`Request body: ${bodyText.slice(0, 4000)}${bodyText.length > 4000 ? ' ...(truncated)' : ''}`);
 
   const controller = new AbortController();
-  const timeoutHandle = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeoutHandle = setTimeout(() => controller.abort(), cfg.requestTimeoutSec * 1000);
+  linkAbort(signal, controller);
 
   let response: Response;
   try {
     response = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: controller.signal });
   } catch (err: any) {
+    if (signal?.aborted) throw new StoppedError();
     const isTimeout = err?.name === 'AbortError';
     const message = isTimeout
-      ? `Request to ${url} timed out after ${REQUEST_TIMEOUT_MS / 1000}s with no response from the server.`
+      ? `Request to ${url} timed out after ${cfg.requestTimeoutSec}s with no response from the server. Large prompts on a local model can be slow; raise "requestTimeoutSec" in ${getSetupFilePath()} if needed.`
       : `Could not reach ${url}. Check "anthropicBaseUrl" in ${getSetupFilePath()} and your network. (${err.message})`;
     logError('anthropicChatCompletion: fetch failed', err);
-    throw new Error(message);
+    throw isTimeout ? new Error(message) : new TransientApiError(message);
   } finally {
     clearTimeout(timeoutHandle);
   }
 
-  const rawText = await response.text();
+  let rawText: string;
+  try {
+    rawText = await response.text();
+  } catch (err) {
+    if (signal?.aborted) throw new StoppedError();
+    throw err;
+  }
   log(`Response: ${response.status} ${response.statusText}, ${rawText.length} bytes`);
   log(`Response body: ${rawText.slice(0, 4000)}${rawText.length > 4000 ? ' ...(truncated)' : ''}`);
 
   if (!response.ok) {
     logError(`Anthropic API request failed (${response.status} ${response.statusText})`, rawText.slice(0, 2000));
-    throw new Error(`Anthropic API request failed (${response.status} ${response.statusText}): ${rawText.slice(0, 800)}`);
+    const message = `Anthropic API request failed (${response.status} ${response.statusText}): ${rawText.slice(0, 800)}`;
+    // 529 is Anthropic's "overloaded".
+    throw isTransientStatus(response.status) || response.status === 529
+      ? new TransientApiError(message, parseRetryAfter(response.headers.get('retry-after')))
+      : new Error(message);
   }
 
   let data: any;
@@ -228,5 +250,9 @@ export async function anthropicChatCompletion(
     throw new Error(`Anthropic API error: ${errMsg}`);
   }
 
-  return { message: fromAnthropicResponse(data) };
+  return {
+    message: fromAnthropicResponse(data),
+    finishReason: data.stop_reason || undefined,
+    servedModel: typeof data.model === 'string' ? data.model : undefined,
+  };
 }

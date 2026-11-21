@@ -2,13 +2,21 @@
   "name": "lca-code-agent",
   "displayName": "LCA Code Agent",
   "description": "An autonomous, sandboxed coding agent for OpenAI-compatible APIs. Plans, edits, runs, and validates changes in your project with project memory and custom MCP tools. No other internet access.",
-  "version": "0.7.0",
+  "version": "0.11.2",
   "publisher": "local-dev",
   "engines": {
     "vscode": "^1.88.0"
   },
-  "categories": ["Other"],
+  "categories": [
+    "Other"
+  ],
   "activationEvents": [],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "The agent runs commands and git in the project and follows the project's AGENTS.md, so it is only enabled in folders you trust."
+    }
+  },
   "main": "./out/extension.js",
   "contributes": {
     "viewsContainers": {
@@ -82,6 +90,7 @@
     "typecheck": "tsc --noEmit -p ./",
     "build": "npm run typecheck && node esbuild.js",
     "watch": "node esbuild.js --watch",
+    "test": "node esbuild.js --test && node --test out-test/agent.test.js out-test/tools.test.js out-test/policy.test.js out-test/review.test.js out-test/loop.test.js out-test/compaction.test.js",
     "package": "vsce package"
   },
   "dependencies": {

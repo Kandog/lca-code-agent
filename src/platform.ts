@@ -12,6 +12,33 @@ export interface ShellInfo {
 }
 
 let cached: ShellInfo | undefined;
+let cachedPythonHint: string | undefined;
+
+function runsOk(cmd: string): boolean {
+  try {
+    execSync(cmd, { timeout: 4000, windowsHide: true, stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Windows often has a "python3" that is only the Microsoft Store installer stub: it prints nothing and exits
+ * with code 49, and models then retry it over and over. Checks once which name actually runs Python and
+ * returns a one-line hint for the system prompt ('' when there is nothing useful to say).
+ */
+export function pythonHint(): string {
+  if (cachedPythonHint !== undefined) return cachedPythonHint;
+  if (process.platform !== 'win32') return (cachedPythonHint = '');
+  const py = runsOk('python --version');
+  const py3 = runsOk('python3 --version');
+  if (py && !py3) cachedPythonHint = 'Run Python as `python` - `python3` here is not a working Python (it is the Windows Store stub and fails with exit code 49).';
+  else if (!py && py3) cachedPythonHint = 'Run Python as `python3` - `python` does not work here.';
+  else if (!py && !py3) cachedPythonHint = runsOk('py --version') ? 'Run Python as `py`; `python` and `python3` do not work here.' : 'Python does not appear to be installed.';
+  else cachedPythonHint = '';
+  return cachedPythonHint;
+}
 
 /**
  * If VS Code's own integrated terminal is configured to default to Git Bash

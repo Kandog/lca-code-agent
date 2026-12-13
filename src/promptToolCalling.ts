@@ -24,6 +24,49 @@ const XML_PARAM_REGEX = /<parameter=([^>\s]+)\s*>([\s\S]*?)<\/parameter>/g;
 let counter = 0;
 
 /**
+ * JSON.parse, but forgiving the slips models make when they write a call as text: text after the first complete
+ * object (seen: GPT-5.2 writing `{"name":...,"arguments":{...}}}` with one brace too many). The object itself
+ * must still be valid JSON. Returns undefined when it is not.
+ */
+export function parseLooseJsonObject(text: string): any {
+  const s = text.trim();
+  try {
+    return JSON.parse(s);
+  } catch {
+    /* try the first complete object below */
+  }
+  const start = s.indexOf('{');
+  if (start < 0) return undefined;
+  let depth = 0;
+  let inString = false;
+  for (let i = start; i < s.length; i++) {
+    const ch = s[i];
+    if (inString) {
+      if (ch === '\\') i++;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === '{') depth++;
+    else if (ch === '}' && --depth === 0) {
+      // Only stray closing braces or brackets may follow.
+      if (!/^[\s}\]]*$/.test(s.slice(i + 1))) return undefined;
+      try {
+        return JSON.parse(s.slice(start, i + 1));
+      } catch {
+        return undefined;
+      }
+    }
+  }
+  return undefined;
+}
+
+/** True when a reply contains what looks like a tool call written as text (whether or not it could be read). */
+export function looksLikeTextToolCall(text: string | null | undefined): boolean {
+  return !!text && /<tool_call\b|<function=[^>\s]+>/.test(text);
+}
+
+/**
  * XML-style parameter values are raw text, so convert each one to the type
  * the tool's schema declares (e.g. "50" -> 50 for an integer). Values for
  * string parameters, or unknown ones, stay strings.
@@ -54,9 +97,10 @@ export function parsePromptToolCalls(text: string, tools: ToolDefinition[] = [])
     const name = match[1];
     const rawArgs = match[2].trim();
     let argsJson = '{}';
-    try {
-      argsJson = JSON.stringify(rawArgs ? JSON.parse(rawArgs) : {});
-    } catch {
+    const loose = rawArgs ? parseLooseJsonObject(rawArgs) : {};
+    if (loose !== undefined) {
+      argsJson = JSON.stringify(loose);
+    } else {
       // Keep the raw text as a best-effort fallback; downstream JSON.parse
       // will fail gracefully and the tool will just report empty args
       // rather than the whole turn crashing.
@@ -71,12 +115,7 @@ export function parsePromptToolCalls(text: string, tools: ToolDefinition[] = [])
   }
 
   for (const match of text.matchAll(HERMES_TOOL_CALL_REGEX)) {
-    let parsed: any;
-    try {
-      parsed = JSON.parse(match[1]);
-    } catch {
-      continue;
-    }
+    const parsed = parseLooseJsonObject(match[1]);
     if (!parsed || typeof parsed.name !== 'string') continue;
     const rawArgs = parsed.arguments ?? parsed.parameters ?? {};
     counter++;

@@ -3,6 +3,7 @@ import { log, logError } from './logger';
 import { anthropicChatCompletion } from './anthropicClient';
 import {
   ChatMessage,
+  ImageAttachment,
   ToolDefinition,
   CompletionResult,
   TransientApiError,
@@ -26,8 +27,9 @@ export type RetryNotifier = (info: { attempt: number; maxRetries: number; waitSe
 
 /**
  * Sends a single chat completion request. This is the ONLY network call this
- * extension ever makes (aside from any MCP servers you've configured), and
- * it only ever goes to the base URL read from ~/.lca/setup.json. No
+ * extension ever makes (aside from any MCP servers you've configured, and the
+ * model list in modelList.ts, which asks the same server), and it only ever
+ * goes to the base URL read from ~/.lca/setup.json. No
  * telemetry, no update checks, no other endpoints of any kind.
  *
  * Routes to the OpenAI-compatible or Anthropic implementation based on
@@ -86,6 +88,48 @@ export async function chatCompletion(
   }
 }
 
+const PICTURES_NOTE =
+  '[Pictures that came with the tool result(s) above, attached by the extension - not a message from the user.]';
+
+function imageParts(images: ImageAttachment[]): any[] {
+  return images.flatMap((im) => [
+    { type: 'text', text: im.caption },
+    { type: 'image_url', image_url: { url: `data:${im.mediaType};base64,${im.data}` } },
+  ]);
+}
+
+/**
+ * The request's messages as OpenAI-compatible servers take them. Tool messages there can only carry text, so
+ * pictures that came with tool results go in a user message right after the last of those results (joined to
+ * the next user message if there is one). Fields of our own (images, synthetic, compaction) are left out.
+ */
+export function toOpenAIWire(messages: ChatMessage[]): any[] {
+  const out: any[] = [];
+  let pending: ImageAttachment[] = [];
+  for (const m of messages) {
+    const { images, synthetic, compaction, ...rest } = m;
+    void synthetic;
+    void compaction;
+    if (m.role !== 'tool' && pending.length) {
+      const parts = [{ type: 'text', text: PICTURES_NOTE }, ...imageParts(pending)];
+      pending = [];
+      if (m.role === 'user') {
+        out.push({ ...rest, content: [...parts, { type: 'text', text: m.content || '' }, ...imageParts(images || [])] });
+        continue;
+      }
+      out.push({ role: 'user', content: parts });
+    }
+    if (m.role === 'tool' && images?.length) pending.push(...images);
+    if (m.role === 'user' && images?.length) {
+      out.push({ ...rest, content: [{ type: 'text', text: m.content || '' }, ...imageParts(images)] });
+      continue;
+    }
+    out.push(rest);
+  }
+  if (pending.length) out.push({ role: 'user', content: [{ type: 'text', text: PICTURES_NOTE }, ...imageParts(pending)] });
+  return out;
+}
+
 async function openaiCompatibleChatCompletion(
   messages: ChatMessage[],
   effectiveTools: ToolDefinition[],
@@ -117,7 +161,7 @@ async function openaiCompatibleChatCompletion(
 
   const body = {
     model,
-    messages,
+    messages: toOpenAIWire(messages),
     tools: effectiveTools.length ? effectiveTools : undefined,
     tool_choice: effectiveTools.length ? 'auto' : undefined,
     temperature,
@@ -130,7 +174,8 @@ async function openaiCompatibleChatCompletion(
     `POST ${url} | model=${model} | messages=${messages.length} | tools=${effectiveTools.length}${toolsEnabled ? '' : ' (tools disabled in setup.json)'} | provider=openai`
   );
   const bodyText = JSON.stringify(body);
-  log(`Request body: ${bodyText.slice(0, 4000)}${bodyText.length > 4000 ? ' ...(truncated)' : ''}`);
+  const logged = bodyText.replace(/data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+/g, (u) => `[picture, ${u.length} chars]`);
+  log(`Request body: ${logged.slice(0, 4000)}${logged.length > 4000 ? ' ...(truncated)' : ''}`);
 
   const controller = new AbortController();
   const timeoutHandle = setTimeout(() => controller.abort(), cfg.requestTimeoutSec * 1000);
@@ -141,7 +186,7 @@ async function openaiCompatibleChatCompletion(
     response = await fetch(url, {
       method: 'POST',
       headers,
-      body: JSON.stringify(body),
+      body: bodyText,
       signal: controller.signal,
     });
   } catch (err: any) {

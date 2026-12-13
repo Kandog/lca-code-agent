@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import { planEdit, stripLineNumberPrefixes, closestMatchHint } from '../editMatcher';
 import { prepareMessagesForApi, argumentPlaceholder, containsContextPlaceholder } from '../contextManager';
-import { parsePromptToolCalls } from '../promptToolCalling';
+import { parsePromptToolCalls, parseLooseJsonObject, looksLikeTextToolCall } from '../promptToolCalling';
 import { announcesUnfinishedAction } from '../turnHeuristics';
 import { assessCommandRisk, assessScriptContent, scriptPathsInCommand, onlyChecksWithoutRunning } from '../riskHeuristics';
 import { ChatMessage } from '../types';
@@ -404,4 +404,25 @@ test('every placeholder the history trimming writes is one the guard catches', (
   const notes = out.flatMap((m) => [m.content || '', ...(m.tool_calls || []).map((c) => c.function.arguments)]).filter((t) => /not shown|to save context/.test(t));
   assert.ok(notes.length > 0);
   for (const t of notes) assert.ok(containsContextPlaceholder(t) || /earlier message\(s\) of this conversation were removed|this copy was removed|reply \(\d+ characters\) is not shown/.test(t), t.slice(0, 200));
+});
+
+test('text tool calls: a stray closing brace is forgiven, broken JSON is not', () => {
+  // Exactly as GPT-5.2 wrote them.
+  const text =
+    '<tool_call> {"name":"inspect_pdf","arguments":{"path":"data/x.pdf","pages":"2","extract_images":false,"render":true}}} </tool_call>\n' +
+    '<tool_call> {"name":"read_file","arguments":{"path":"generate_org_chart.py"}}} </tool_call>';
+  const r = parsePromptToolCalls(text);
+  assert.deepEqual(
+    r.toolCalls.map((c) => [c.function.name, JSON.parse(c.function.arguments)]),
+    [
+      ['inspect_pdf', { path: 'data/x.pdf', pages: '2', extract_images: false, render: true }],
+      ['read_file', { path: 'generate_org_chart.py' }],
+    ]
+  );
+  assert.equal(r.cleanText, null);
+  assert.deepEqual(parseLooseJsonObject('{"a":"}"}}'), { a: '}' });
+  assert.equal(parseLooseJsonObject('{"a":1} and more'), undefined);
+  assert.equal(parseLooseJsonObject('{"a":'), undefined);
+  assert.ok(looksLikeTextToolCall('x <tool_call> {"name": </tool_call>'));
+  assert.ok(!looksLikeTextToolCall('A plain answer.'));
 });

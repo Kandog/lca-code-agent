@@ -66,6 +66,7 @@ On first activation the extension creates:
   "autoCompact": true,
   "compactAtPercent": 70,
   "taskMode": "auto",
+  "imageInput": "auto",
   "reviewMode": "off",
   "reviewerModel": "",
   "maxReviewRounds": 3,
@@ -81,8 +82,12 @@ On first activation the extension creates:
 }
 ```
 
-Edit it (via the gear icon in the chat panel's title bar, or open the file directly)
-and configure the provider you're using. Note that `"maxTokens"` is the **maximum output
+Edit it with the Settings page (the gear icon in the chat panel's title bar, or the
+**Settings** button next to Send), which lists the models your server offers so you can
+pick a default model; "Edit as JSON" on that page, or the command
+"LCA Code Agent: Open Setup File as JSON", opens the file itself. The model menu next to
+Send switches the model for the current VS Code window only, and "Save as default" in that
+menu writes it to setup.json. Configure the provider you're using. Note that `"maxTokens"` is the **maximum output
 tokens per response**, not a context-window size — most models cap this well below
 100,000, and a request that exceeds a model's real limit gets rejected outright (a 400,
 often with an unhelpful generic message from whatever's in front of the model, like a
@@ -105,6 +110,7 @@ Agent behaviour settings (all optional):
 | `contextWindowTokens` | 0 | The model's total context window in tokens (prompt + reply), e.g. `131072`. When set, every request is sized to fit it: older tool output and old file contents are shortened first, and only if the latest messages alone are too big does the reply budget (`maxTokens`) shrink for that request. `0` = unknown: the first time the server answers "request exceeds the context window", the agent reads the window size and the real prompt size from the error, measures how many characters make a token for this model, shortens the conversation and retries automatically (up to 3 times), and sizes later requests to fit. With this working, a server-side option like `fit_max_tokens` is not needed. |
 | `autoContinue` | true | If the model announces a step ("Let me fix…") but doesn't make the tool call, or changes code and finishes without running anything, the agent automatically asks it to carry on or verify (at most twice and once per turn respectively). A syntax check or linter (`python -m py_compile`, `ruff`, `tsc`, …) doesn't count as running the code. Whatever the model claims, the extension itself marks a turn as **not finished** when it ends on an announced-but-not-taken step, and as **untested** when code changed but never ran. It also stops a turn that keeps repeating the same reads (a sign the model has lost track). |
 | `editDiagnostics` | true | After each edit, report new errors VS Code's language support (Pylance, TypeScript, …) finds in the edited file. |
+| `imageInput` | `"auto"` | Whether `inspect_pdf` shows the model pictures of the pages, as well as the text layout. `"auto"`: send them, and if the server rejects a request that has one (a text-only model), leave them out for that model for the rest of the VS Code session and redo the step with text only. `"on"`: always send. `"off"`: never (text layout only). |
 
 ### OpenAI-compatible (default, `"provider": "openai"`)
 
@@ -463,6 +469,22 @@ Built-in tools, all confined to the project root:
   timeout 120 s, `timeout_ms` up to 10 minutes for slow jobs; long output is shortened
   keeping the start and end
 - `update_plan` — track the task's step checklist
+- `inspect_pdf` — read a PDF the way Claude Code does, so the model can rebuild or match it.
+  Each page starts with a DESIGN summary — the rules the page follows: box styles with their
+  sizes and how text sits in them, rows and vertical stacks with their gaps, how connector lines
+  run (elbows or curves, arrowheads), titles — so the model can draw *new* data in the same style
+  (say, an org chart from a spreadsheet) and compare its own output against the sample.
+  Then a text listing of each page with exact measurements: page size, fonts (real
+  names such as Calibri-Bold, even when the PDF stores them as `CIDFont+F1`), placed images,
+  boxes with fill/border/double/dashed borders and rounded corners, lines and connectors, and
+  every text run with its box, baseline, font, size and color (points from the top-left).
+  **If the model takes images**, pictures of the pages (up to 4 per call) come with the result
+  too, so it sees the overall design and reads the numbers from the listing (see `imageInput`;
+  a text-only model just gets the listing). `pages`, `region` and `include` narrow the listing;
+  `extract_images` saves logos/pictures and `render` saves page pictures, both under
+  `.lca/pdf/<file>/`. Read-only, so it needs no approval. It needs nothing installed: the PDF is
+  read by [pdf.js](https://mozilla.github.io/pdf.js/) (bundled, Apache-2.0) and the pictures are
+  drawn in the chat panel, so the panel must be open (it is whenever you are chatting)
 
 Plus whatever tools your configured MCP servers provide.
 

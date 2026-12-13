@@ -249,3 +249,23 @@ test('command output: very long (minified) lines are cut, short lines are untouc
   assert.match(out, /search_files/);
   assert.equal(tools.clipLongLines('a\nb'), 'a\nb');
 });
+
+test("commands run with the project's virtual environment active", async () => {
+  const { commandEnv, projectVenv } = await import('../platform');
+  const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'lca-venv-'));
+  try {
+    assert.equal(projectVenv(proj), undefined);
+    assert.deepEqual(commandEnv(proj, { Path: 'X' }), { Path: 'X' });
+    const bin = path.join(proj, '.venv', process.platform === 'win32' ? 'Scripts' : 'bin');
+    fs.mkdirSync(bin, { recursive: true });
+    fs.writeFileSync(path.join(proj, '.venv', 'pyvenv.cfg'), 'home = x\n');
+    fs.writeFileSync(path.join(bin, process.platform === 'win32' ? 'python.exe' : 'python'), '');
+    const env = commandEnv(proj, { Path: 'X', PYTHONHOME: 'Y' });
+    assert.equal(env.Path, bin + path.delimiter + 'X');
+    assert.equal(env.PATH, undefined, 'the existing Path key is reused, not duplicated');
+    assert.equal(env.VIRTUAL_ENV, path.join(proj, '.venv'));
+    assert.equal(env.PYTHONHOME, undefined);
+  } finally {
+    fs.rmSync(proj, { recursive: true, force: true });
+  }
+});

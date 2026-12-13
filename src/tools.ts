@@ -3,14 +3,17 @@ import { createReadStream } from 'fs';
 import * as path from 'path';
 import { exec } from 'child_process';
 import { resolveSafePathReal, getWorkspaceRoot, getWorkspaceRootReal } from './pathGuard';
-import { detectShell } from './platform';
+import { commandEnv, detectShell } from './platform';
 import { planEdit, excerpt, formatWithLineNumbers, EditSuccess } from './editMatcher';
 import { FileStateTracker } from './fileState';
 import { snapshotErrors, newErrorsReport, ErrorSnapshot } from './diagnostics';
+import type { ImageAttachment } from './types';
 
 export interface ToolResult {
   ok: boolean;
   output: string;
+  /** Pictures for the model (inspect_pdf's pages), sent only when it takes images. */
+  images?: ImageAttachment[];
 }
 
 const DEFAULT_IGNORE = new Set(['node_modules', '.git', 'out', 'dist', '.vscode-test', '.venv', '__pycache__']);
@@ -50,6 +53,17 @@ function looksBinary(buf: Buffer): boolean {
   const n = Math.min(buf.length, 8000);
   for (let i = 0; i < n; i++) if (buf[i] === 0) return true;
   return false;
+}
+
+/** read_file's answer for a binary file; a PDF has its own tool. */
+function binaryFileMessage(relPath: string, size: string): string {
+  if (/\.pdf$/i.test(relPath)) {
+    return (
+      `Error: ${relPath} is a PDF (${size}), which can't be shown as text. Use inspect_pdf to get its text, ` +
+      'fonts, boxes, lines and images with exact positions.'
+    );
+  }
+  return `Error: ${relPath} looks like a binary file (${size}), so it can't be shown as text. Inspect it with a script via execute_command instead.`;
 }
 
 /** Normalizes CRLF to LF so search/replace isn't defeated by line-ending differences (common on Windows). */
@@ -122,7 +136,7 @@ async function readLargeFileWindow(filePath: string, relPath: string, size: numb
   if (looksBinary(await readHead(filePath, 8000))) {
     return {
       ok: false,
-      output: `Error: ${relPath} looks like a binary file (${sizeMb} MB), so it can't be shown as text. Inspect it with a script via execute_command instead.`,
+      output: binaryFileMessage(relPath, `${sizeMb} MB`),
     };
   }
   const first = Math.max(1, Math.floor(Number(offset) || 1));
@@ -190,7 +204,7 @@ export async function readFile(
     if (looksBinary(buf)) {
       return {
         ok: false,
-        output: `Error: ${relPath} looks like a binary file (${stat.size} bytes), so it can't be shown as text. Inspect it with a script via execute_command instead.`,
+        output: binaryFileMessage(relPath, `${stat.size} bytes`),
       };
     }
     await tracker.record(filePath);
@@ -581,7 +595,7 @@ export function executeCommand(command: string, timeoutMs = DEFAULT_COMMAND_TIME
   const { shellPath } = detectShell();
   const timeout = Math.min(Math.max(1_000, Number(timeoutMs) || DEFAULT_COMMAND_TIMEOUT_MS), MAX_COMMAND_TIMEOUT_MS);
   return new Promise((resolve) => {
-    exec(command, { cwd: root, timeout, maxBuffer: 20 * 1024 * 1024, shell: shellPath }, (error, stdout, stderr) => {
+    exec(command, { cwd: root, env: commandEnv(root), timeout, maxBuffer: 20 * 1024 * 1024, shell: shellPath }, (error, stdout, stderr) => {
       const combined = clipOutput([stdout, stderr].filter((s) => s && s.trim()).join('\n').trim());
       if (error) {
         const reason = (error as any).killed

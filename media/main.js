@@ -12,6 +12,8 @@
   const logBtn = document.getElementById('logBtn');
   const planModeBtn = document.getElementById('planModeBtn');
   const actModeBtn = document.getElementById('actModeBtn');
+  const modelSelect = document.getElementById('modelSelect');
+  const settingsBtn = document.getElementById('settingsBtn');
 
   let allSkills = [];
   let sessionsPanelOpen = false;
@@ -417,6 +419,61 @@
   planModeBtn.addEventListener('click', () => vscode.postMessage({ type: 'setMode', mode: 'plan' }));
   actModeBtn.addEventListener('click', () => vscode.postMessage({ type: 'setMode', mode: 'act' }));
 
+  // ---------- model menu ----------
+
+  const MODEL_REFRESH = '__refresh__';
+  const MODEL_MAKE_DEFAULT = '__default__';
+  const MODEL_SETTINGS = '__settings__';
+  let modelInfo = { current: '', defaultModel: '', models: [], loading: false };
+
+  function renderModelMenu() {
+    const { current, defaultModel, models, loading, error } = modelInfo;
+    modelSelect.innerHTML = '';
+    const list = (models || []).slice();
+    for (const m of [defaultModel, current]) if (m && !list.includes(m)) list.unshift(m);
+    for (const m of list) {
+      modelSelect.appendChild(el('option', undefined, m + (m === defaultModel ? '  (default)' : '')));
+      modelSelect.lastChild.value = m;
+    }
+    if (!list.length) {
+      modelSelect.appendChild(el('option', undefined, loading ? 'Loading models...' : 'No model set'));
+      modelSelect.lastChild.value = '';
+    }
+    const actions = el('optgroup');
+    actions.label = loading ? 'Loading models...' : error ? 'Could not list models' : '──────────';
+    const addAction = (value, text) => {
+      const o = el('option', undefined, text);
+      o.value = value;
+      actions.appendChild(o);
+    };
+    if (current && current !== defaultModel) addAction(MODEL_MAKE_DEFAULT, 'Save "' + current + '" as default');
+    addAction(MODEL_REFRESH, 'Refresh model list');
+    addAction(MODEL_SETTINGS, 'Settings...');
+    modelSelect.appendChild(actions);
+    modelSelect.value = current || '';
+    modelSelect.title =
+      'Model: ' + (current || '(none)') +
+      (current && current !== defaultModel ? ' (this window only; default: ' + (defaultModel || 'none') + ')' : ' (default)') +
+      (error ? '\nCould not list models: ' + error : '');
+  }
+
+  modelSelect.addEventListener('change', () => {
+    const v = modelSelect.value;
+    if (v === MODEL_REFRESH) {
+      modelInfo.loading = true;
+      vscode.postMessage({ type: 'listModels' });
+    } else if (v === MODEL_SETTINGS) {
+      vscode.postMessage({ type: 'openSettings' });
+    } else if (v === MODEL_MAKE_DEFAULT) {
+      vscode.postMessage({ type: 'setModel', model: modelInfo.current, makeDefault: true });
+    } else if (v) {
+      modelInfo.current = v;
+      vscode.postMessage({ type: 'setModel', model: v });
+    }
+    renderModelMenu();
+  });
+  settingsBtn.addEventListener('click', () => vscode.postMessage({ type: 'openSettings' }));
+
   function applyModeUI(mode) {
     planModeBtn.classList.toggle('active', mode === 'plan');
     actModeBtn.classList.toggle('active', mode === 'act');
@@ -611,6 +668,7 @@
         working = !!msg.value;
         sendBtn.disabled = false;
         inputEl.disabled = working;
+        modelSelect.disabled = working;
         sendBtn.textContent = working ? 'Stop' : 'Send';
         sendBtn.classList.toggle('stop', working);
         if (msg.value) {
@@ -629,6 +687,12 @@
       case 'agentEvent':
         handleAgentEvent(msg.event);
         break;
+      case 'renderPdfPages':
+        // inspect_pdf's page pictures (pdfRender.js); the answer goes back with the request's id.
+        (window.lcaRenderPdfPages ? window.lcaRenderPdfPages(msg) : Promise.reject(new Error('the page renderer did not load')))
+          .then((images) => vscode.postMessage({ type: 'pdfPagesRendered', id: msg.id, images }))
+          .catch((err) => vscode.postMessage({ type: 'pdfPagesRendered', id: msg.id, error: String((err && err.message) || err) }));
+        break;
       case 'approvalRequest':
         showApproval(msg.id, msg.toolName, msg.args, msg.diff, msg.riskCategories, msg.riskReasons, msg.note);
         break;
@@ -646,6 +710,10 @@
         break;
       case 'sessionSaved':
         appendMessage('Saved', 'Session saved as "' + msg.session.title + '"', 'tool-ok');
+        break;
+      case 'modelInfo':
+        modelInfo = msg;
+        renderModelMenu();
         break;
       case 'modeChanged':
         if (msg.mode !== currentMode) {

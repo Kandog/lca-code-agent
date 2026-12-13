@@ -8,9 +8,12 @@ import { ensureGitBaseline, checkpoint, restoreHint, checkpointTip, checkpointFa
 import { analyzeCommand, codeChangesFiles } from './commandPolicy';
 import { getWorkspaceRootReal } from './pathGuard';
 import { getMcpToolDefinitions, isMcpTool, callMcpTool, describeMcpTool } from './mcpManager';
+import { inspectPdf } from './pdfInspect';
+import { imagesAllowed, markImagesRejected, looksLikeImageRejection } from './vision';
+import { TransientApiError } from './types';
 import { detectShell } from './platform';
 import { readSetupConfig, SetupConfig } from './setupConfig';
-import { parsePromptToolCalls, buildPromptToolInstructions } from './promptToolCalling';
+import { parsePromptToolCalls, buildPromptToolInstructions, looksLikeTextToolCall } from './promptToolCalling';
 import {
   assessCommandRisk,
   assessScriptContent,
@@ -87,6 +90,8 @@ export type StreamNotifier = (event: AgentEvent) => void;
 // guess based on the OS name - so the model's guidance stays accurate.
 export const PLATFORM_LABEL = detectShell().label;
 
+const INSPECT_PDF_TOOL = 'inspect_pdf';
+
 const TOOL_DEFS: ToolDefinition[] = [
   {
     type: 'function',
@@ -142,6 +147,44 @@ const TOOL_DEFS: ToolDefinition[] = [
           max_results: { type: 'number', description: 'Maximum matching lines to return (default 100, max 500).' },
         },
         required: ['pattern'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: INSPECT_PDF_TOOL,
+      description:
+        'Read a PDF in the project the way a person sees it. Each page starts with a DESIGN summary: the rules the ' +
+        'page follows (box styles with sizes and how text sits in them, rows and vertical stacks with their gaps, ' +
+        'how connector lines run, titles) - what you need to draw NEW content in the same style. Then its layout ' +
+        'with exact measurements: page size, fonts (real names, even when the PDF stores them as CIDFont+F1), placed images, ' +
+        'boxes (fill, border color and width, double and dashed borders, rounded corners), lines and connectors, ' +
+        'and every text run with its box, baseline, font, size, color and bold/italic. Coordinates are PDF points ' +
+        'with the origin at the TOP-LEFT (y grows down). If you can see images, pictures of the pages (up to 4 per ' +
+        'call) come with the result: look at them for the overall design, and take numbers from the listing. Use ' +
+        'it before writing code that has to reproduce or match a PDF (e.g. a reportlab script), and again on your ' +
+        'own output to compare. extract_images saves the logos and pictures as PNG files to reuse; render saves ' +
+        'a picture of each page. Long results are shortened: ask for one page at a time, a region, or fewer sections.',
+      parameters: {
+        type: 'object',
+        properties: {
+          path: { type: 'string', description: 'Path of the PDF, relative to the project root.' },
+          pages: { type: 'string', description: 'Pages to describe, e.g. "1", "2-4" or "1,3". Default: all.' },
+          region: {
+            type: 'array',
+            items: { type: 'number' },
+            description: 'Only list items overlapping this area: [x0, y0, x1, y1] in points (top-left origin).',
+          },
+          include: {
+            type: 'array',
+            items: { type: 'string', enum: ['fonts', 'images', 'drawings', 'text'] },
+            description: 'Sections to list. Default: all four. Leave it out when you need the design or look of the page.',
+          },
+          extract_images: { type: 'boolean', description: 'Save the embedded images as PNG files under .lca/pdf/.' },
+          render: { type: 'boolean', description: 'Save a PNG picture of each listed page under .lca/pdf/.' },
+        },
+        required: ['path'],
       },
     },
   },
@@ -361,7 +404,8 @@ export function isInsideDir(root: string, relPath: string, relDir: string): bool
   return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
 }
 
-const READ_ONLY_TOOLS = new Set(['list_files', 'read_file', 'search_files', 'update_plan']);
+// inspect_pdf only reads the project; the images it can save go to the extension's own .lca/pdf/ folder.
+const READ_ONLY_TOOLS = new Set(['list_files', 'read_file', 'search_files', INSPECT_PDF_TOOL, 'update_plan']);
 const DIFF_TOOLS = new Set(['write_file', 'replace_in_file']);
 const PLAN_TOOL = 'update_plan';
 // Tools that always require an explicit confirmation, even with autoApprove
@@ -404,7 +448,12 @@ function sanitizeToolName(rawName: unknown): string {
   return (cutIndex >= 0 ? name.slice(0, cutIndex) : name).trim();
 }
 
-async function runTool(name: string, args: any, tracker: FileStateTracker): Promise<tools.ToolResult> {
+async function runTool(
+  name: string,
+  args: any,
+  tracker: FileStateTracker,
+  ctx: { /** The model takes pictures, so tools may attach them. */ attachImages: boolean } = { attachImages: false }
+): Promise<tools.ToolResult> {
   switch (name) {
     case 'list_files':
       return tools.listFiles(args?.path && args.path.trim() ? args.path : '.', !!args?.recursive);
@@ -418,6 +467,15 @@ async function runTool(name: string, args: any, tracker: FileStateTracker): Prom
         !!args?.ignore_case,
         args?.max_results
       );
+    case INSPECT_PDF_TOOL:
+      return inspectPdf(args?.path, {
+        pages: args?.pages,
+        region: args?.region,
+        include: args?.include,
+        extract_images: !!args?.extract_images,
+        render: !!args?.render,
+        attachImages: ctx.attachImages,
+      });
     case 'write_file':
       return tools.writeFile(args?.path, args?.content ?? '', tracker);
     case 'replace_in_file':
@@ -593,13 +651,28 @@ const MAX_CONTEXT_RETRIES = 3;
 // outgrown its context) re-reads the same code again and again without
 // acting. Identical read-only calls since the last change are counted; each
 // repeat gets a note saying so, and the turn is stopped after this many.
-const REPEATABLE_READS = new Set(['read_file', 'search_files', 'list_files']);
+const REPEATABLE_READS = new Set(['read_file', 'search_files', 'list_files', INSPECT_PDF_TOOL]);
 const MAX_REPEATED_CALLS = 5;
 const REPEAT_NOTE =
   '\n\n[Note from the extension: you already made this exact call earlier in this task and nothing has changed ' +
   'since, so this output is identical. Reading it again will not help. Act on it now (make the edit or run the ' +
   'check), or if you are stuck, stop and tell the user plainly what you found and what is blocking you.]';
 const ROUTER_MODEL =/^openrouter\/(free|auto)$|\/auto$/i;
+
+const MAX_TEXT_CALL_NUDGES = 2;
+
+function textCallNudge(promptMode: boolean): string {
+  return (
+    '[Automatic message from the extension, not the user] Your last reply wrote tool call(s) as text that could ' +
+    'not be read, so NOTHING was run and no results will come. ' +
+    (promptMode
+      ? 'Write each call exactly as the system prompt shows - <tool_call name="TOOL_NAME"> then valid JSON ' +
+        'arguments then </tool_call> - with nothing else inside the tags.'
+      : 'Call the tools through the function-calling interface of this API (real tool calls, not text): do not ' +
+        'write <tool_call> tags or wait for <tool_result> blocks. The results come back as tool messages.') +
+    ' Make the calls now.'
+  );
+}
 
 const CONTINUE_NUDGE =
   '[Automatic message from the extension, not the user] Your last reply described a next step but did not ' +
@@ -655,6 +728,8 @@ export async function runAgentTurn(
   let usedTools = false;
   let autoContinues = 0;
   let verifyNudged = false;
+  // Replies whose tool calls were written as text that could not be read, so nothing ran.
+  let textCallNudges = 0;
   let emptyRetries = 0;
   // Set once a thinking model spends its whole output budget on reasoning: the
   // rest of this turn's requests get this larger budget instead.
@@ -793,8 +868,9 @@ export async function runAgentTurn(
         if (!(await compactNow(fit.budgetChars, fit.maxTokens))) compactFailedAt = steps;
       }
     }
+    const sendImages = imagesAllowed(cfg, modelKey);
     const messagesForApi = withSystemAddition(
-      prepareMessagesForApi(history, fit.budgetChars),
+      prepareMessagesForApi(history, fit.budgetChars, { images: sendImages }),
       promptInstructions + SAFETY_REMINDER + (isPlanMode ? PLAN_MODE_REMINDER : '')
     );
     const sentChars = requestChars(messagesForApi, requestTools);
@@ -844,6 +920,25 @@ export async function runAgentTurn(
         notify({
           type: 'notice',
           message: `The request was too big for the model's context window${detail ? ` (${detail})` : ''}; shortening older tool output and retrying...`,
+        });
+        continue;
+      }
+      // A server that does not take pictures: go on without them, for the rest of this session with this model.
+      const hadImages = messagesForApi.some((m) => m.images?.length);
+      if (
+        !overflow &&
+        hadImages &&
+        cfg.imageInput === 'auto' &&
+        !(err instanceof TransientApiError) &&
+        looksLikeImageRejection(err?.message || '')
+      ) {
+        markImagesRejected(modelKey);
+        steps--;
+        notify({
+          type: 'notice',
+          message:
+            'The model did not accept page pictures, so they are left out from now on and it works from the text ' +
+            'layout. (Set "imageInput": "off" in ~/.lca/setup.json to skip trying, or "on" if this was a mistake.)',
         });
         continue;
       }
@@ -916,7 +1011,13 @@ export async function runAgentTurn(
     // Not after a blocked network command: the model was told to stop and ask
     // the user for the file, and a reply like "I'll update it once you add the
     // file." must not be pushed into trying again.
-    if (isFinal && opts.finishTool?.required && !finishNudged) {
+    if (isFinal && toolsActive && looksLikeTextToolCall(msg.content) && textCallNudges < MAX_TEXT_CALL_NUDGES) {
+      // The model wrote its calls as text and they could not be read: without this the turn would end looking
+      // finished, with nothing done (seen with GPT-5.2 after a hand-off note).
+      textCallNudges++;
+      log('The reply wrote tool call(s) as text that could not be read; asking for real tool calls.');
+      nudge = { content: textCallNudge(promptMode), notice: 'The model wrote its tool calls as text, so they did not run; asking it to call the tools properly...' };
+    } else if (isFinal && opts.finishTool?.required && !finishNudged) {
       // A review or a task must end with its finish call; a plain-text reply is not read by anything.
       finishNudged = true;
       nudge = { content: finishNudge(finishName!), notice: `The agent stopped without calling ${finishName}; asking it to...` };
@@ -1309,7 +1410,7 @@ export async function runAgentTurn(
           toolResult = await callMcpTool(name, args);
           notify({ type: 'tool_result', toolName: describeMcpTool(name), ok: toolResult.ok, output: toolResult.output });
         } else {
-          toolResult = await runTool(name, args, tracker);
+          toolResult = await runTool(name, args, tracker, { attachImages: imagesAllowed(cfg, modelKey) });
           if (name === 'delete_file' && toolResult.ok) tracker.forgetCreated(path.resolve(root, targetPath));
           notify({ type: 'tool_result', toolName: name, ok: toolResult.ok, output: toolResult.output });
           if (toolResult.ok && FILE_TOOLS.has(name)) turn.changedFiles.add(targetPath);
@@ -1362,6 +1463,7 @@ export async function runAgentTurn(
           tool_call_id: call.id,
           name,
           content,
+          ...(toolResult.images?.length ? { images: toolResult.images } : {}),
         });
       } catch (err: any) {
         logError('runAgentTurn: tool execution failed', err);

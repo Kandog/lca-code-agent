@@ -616,6 +616,27 @@ body {
   font-family: var(--vscode-font-family);
 }
 
+#controls button.secondary {
+  background-color: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-button-secondaryForeground);
+}
+
+#modelSelect {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 4px;
+  color: var(--vscode-dropdown-foreground);
+  background-color: var(--vscode-dropdown-background);
+  border: 1px solid var(--vscode-dropdown-border, var(--vscode-panel-border));
+  border-radius: 2px;
+  font-family: var(--vscode-font-family);
+  font-size: 0.9em;
+}
+
+#modelSelect:disabled {
+  opacity: 0.6;
+}
+
 #controls button:disabled {
   opacity: 0.6;
   cursor: default;

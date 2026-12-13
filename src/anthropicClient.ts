@@ -20,7 +20,7 @@ const DEFAULT_ANTHROPIC_BASE_URL = 'https://api.anthropic.com';
  * become tool_result content blocks inside a user turn, and assistant tool
  * calls become tool_use content blocks.
  */
-function toAnthropicMessages(history: ChatMessage[]): { system: string | undefined; messages: any[] } {
+export function toAnthropicMessages(history: ChatMessage[]): { system: string | undefined; messages: any[] } {
   let system: string | undefined;
   const messages: any[] = [];
   let openToolResultGroup: any = null;
@@ -33,7 +33,16 @@ function toAnthropicMessages(history: ChatMessage[]): { system: string | undefin
     }
 
     if (msg.role === 'user') {
-      messages.push({ role: 'user', content: msg.content || '' });
+      const content = msg.images?.length
+        ? [
+            { type: 'text', text: msg.content || '' },
+            ...msg.images.flatMap((im) => [
+              { type: 'text', text: im.caption },
+              { type: 'image', source: { type: 'base64', media_type: im.mediaType, data: im.data } },
+            ]),
+          ]
+        : msg.content || '';
+      messages.push({ role: 'user', content });
       openToolResultGroup = null;
       continue;
     }
@@ -64,7 +73,17 @@ function toAnthropicMessages(history: ChatMessage[]): { system: string | undefin
       // Anthropic expects all tool results from one assistant turn to arrive
       // together as multiple tool_result blocks inside a single user turn -
       // so consecutive tool messages get folded into one message here.
-      const block = { type: 'tool_result', tool_use_id: msg.tool_call_id, content: msg.content || '' };
+      // Pictures go inside the tool result, each after a line saying what it is.
+      const content = msg.images?.length
+        ? [
+            { type: 'text', text: msg.content || '' },
+            ...msg.images.flatMap((im) => [
+              { type: 'text', text: im.caption },
+              { type: 'image', source: { type: 'base64', media_type: im.mediaType, data: im.data } },
+            ]),
+          ]
+        : msg.content || '';
+      const block = { type: 'tool_result', tool_use_id: msg.tool_call_id, content };
       if (openToolResultGroup) {
         openToolResultGroup.content.push(block);
       } else {

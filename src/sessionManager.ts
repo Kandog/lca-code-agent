@@ -47,6 +47,24 @@ function deriveTitle(history: ChatMessage[]): string {
 }
 
 /**
+ * Pictures (inspect_pdf's pages) are not saved: they are large, and the tool can make them again. The message
+ * keeps a note that they were there.
+ */
+export function withoutImages(history: ChatMessage[]): ChatMessage[] {
+  return history.map((m) => {
+    if (!m.images?.length) return m;
+    const { images, ...rest } = m;
+    return {
+      ...rest,
+      content:
+        (m.content || '') +
+        `\n\n[Note from the extension: ${images.length} picture(s) came with this result; they are not kept in ` +
+        'saved sessions. Call the tool again to see them.]',
+    };
+  });
+}
+
+/**
  * Saves (creating or overwriting) a session. Pass an existing id to update
  * that session in place; omit it to create a new one. Returns the metadata
  * (including the id, which the caller should remember for future saves).
@@ -70,7 +88,7 @@ export function saveSession(history: ChatMessage[], existingId?: string, title?:
     title: title && title.trim() ? title.trim() : deriveTitle(history),
     createdAt,
     updatedAt: Date.now(),
-    history,
+    history: withoutImages(history),
   };
 
   fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');

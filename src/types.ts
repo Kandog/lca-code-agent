@@ -1,6 +1,20 @@
+/** A picture attached to a message (e.g. a PDF page from inspect_pdf), sent only to models that accept images. */
+export interface ImageAttachment {
+  mediaType: 'image/png' | 'image/jpeg';
+  /** Base64, without a data: prefix. */
+  data: string;
+  /** What the picture is, e.g. "orgchart.pdf page 1 (1188 x 918 px)". */
+  caption: string;
+}
+
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant' | 'tool';
   content: string | null;
+  /**
+   * Pictures that go with this message (a tool result). Kept out of saved sessions; only the most recent ones are
+   * sent, and only when the model takes images (see vision.ts).
+   */
+  images?: ImageAttachment[];
   tool_calls?: any[];
   tool_call_id?: string;
   name?: string;

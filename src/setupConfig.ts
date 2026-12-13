@@ -15,6 +15,7 @@ export type ReviewMode = 'off' | 'on-finish' | 'always';
 export type ReviewSeverity = 'low' | 'medium' | 'high' | 'critical';
 /** Whether a big request is split into tasks that each run in a fresh conversation (taskRunner.ts). */
 export type TaskMode = 'auto' | 'command' | 'off';
+export type ImageInput = 'auto' | 'on' | 'off';
 
 export interface SetupConfig {
   provider: Provider;
@@ -84,6 +85,11 @@ export interface SetupConfig {
    * 'command': only when the user types /tasks. 'off': never.
    */
   taskMode: TaskMode;
+  /**
+   * Pictures for the model (inspect_pdf's page images). 'auto': send them, and stop for this model if the server
+   * rejects them. 'on': always send. 'off': never; tools describe pages as text only.
+   */
+  imageInput: ImageInput;
   anthropicBaseUrl: string;
   anthropicApiKey: string;
   anthropicAuthToken: string;
@@ -129,6 +135,7 @@ export const DEFAULT_SETUP_CONFIG: SetupConfig = {
   autoCompact: true,
   compactAtPercent: 70,
   taskMode: 'auto',
+  imageInput: 'auto',
   anthropicBaseUrl: '',
   anthropicApiKey: '',
   anthropicAuthToken: '',
@@ -189,6 +196,34 @@ export function ensureSetupFile(): string {
  * to defaults entirely.
  */
 export function readSetupConfig(): SetupConfig {
+  const cfg = readSetupConfigFromFile();
+  if (!modelOverride) return cfg;
+  return cfg.provider === 'anthropic' ? { ...cfg, anthropicModel: modelOverride } : { ...cfg, model: modelOverride };
+}
+
+// ---------- model chosen in the chat panel ----------
+
+/**
+ * The model picked in the chat panel's model menu, for this VS Code window only. It replaces "model" (or
+ * "anthropicModel") from setup.json in every request until it is cleared; the file itself is not changed.
+ */
+let modelOverride: string | undefined;
+
+export function getModelOverride(): string | undefined {
+  return modelOverride;
+}
+
+export function setModelOverride(model: string | undefined): void {
+  modelOverride = model && model.trim() ? model.trim() : undefined;
+}
+
+/** The model setup.json names for the active provider (ignoring the chat panel's choice). */
+export function defaultModelOf(cfg: SetupConfig): string {
+  return cfg.provider === 'anthropic' ? cfg.anthropicModel : cfg.model;
+}
+
+/** setup.json as written, without the chat panel's model choice. */
+export function readSetupConfigFromFile(): SetupConfig {
   const filePath = getSetupFilePath();
   try {
     const raw = fs.readFileSync(filePath, 'utf8');
@@ -269,6 +304,7 @@ export function readSetupConfig(): SetupConfig {
           ? parsed.compactAtPercent
           : DEFAULT_SETUP_CONFIG.compactAtPercent,
       taskMode: (['auto', 'command', 'off'] as const).includes(parsed.taskMode) ? parsed.taskMode : DEFAULT_SETUP_CONFIG.taskMode,
+      imageInput: (['auto', 'on', 'off'] as const).includes(parsed.imageInput) ? parsed.imageInput : DEFAULT_SETUP_CONFIG.imageInput,
       // Anthropic fields: setup.json value wins, then the matching env var
       // (same names Claude Code/the Anthropic SDKs use), then empty.
       anthropicBaseUrl: pickString(parsed.anthropicBaseUrl, process.env.ANTHROPIC_BASE_URL).trim().replace(/\/+$/, ''),
@@ -290,4 +326,46 @@ function pickString(...candidates: (string | undefined)[]): string {
     if (typeof c === 'string' && c.trim()) return c;
   }
   return '';
+}
+
+/**
+ * The fields of setup.json exactly as written in the file, over the defaults - unlike readSetupConfig, no
+ * environment-variable fallbacks, so a settings form that shows and saves these never copies a secret from an
+ * environment variable into the file. Fields the extension does not know are kept.
+ */
+export function readRawSetupFile(): Record<string, any> {
+  let parsed: any = {};
+  try {
+    parsed = JSON.parse(fs.readFileSync(getSetupFilePath(), 'utf8'));
+  } catch {
+    parsed = {};
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) parsed = {};
+  return { ...DEFAULT_SETUP_CONFIG, ...parsed };
+}
+
+/**
+ * Merges `changes` into setup.json and writes it back (owner-only permissions, like ensureSetupFile). Fields not
+ * in `changes` - including ones the extension does not know - are kept as they are. Throws if the existing file
+ * is not valid JSON, so a hand-edited file with a typo is never replaced by defaults.
+ */
+export function writeSetupConfig(changes: Record<string, any>): void {
+  const filePath = ensureSetupFile();
+  let current: any = {};
+  const raw = fs.readFileSync(filePath, 'utf8');
+  if (raw.trim()) {
+    try {
+      current = JSON.parse(raw);
+    } catch (err: any) {
+      throw new Error(`${filePath} is not valid JSON (${err.message}). Fix it by hand first, then save again.`);
+    }
+  }
+  if (!current || typeof current !== 'object' || Array.isArray(current)) current = {};
+  const next = { ...current, ...changes };
+  fs.writeFileSync(filePath, JSON.stringify(next, null, 2) + '\n', { encoding: 'utf8', mode: 0o600 });
+  try {
+    fs.chmodSync(filePath, 0o600);
+  } catch {
+    // best effort
+  }
 }

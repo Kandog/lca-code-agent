@@ -40,6 +40,35 @@ export function pythonHint(): string {
   return cachedPythonHint;
 }
 
+/** The project's Python virtual environment (.venv, venv or env with a pyvenv.cfg), if it has one. */
+export function projectVenv(root: string): { dir: string; bin: string; python: string } | undefined {
+  for (const name of ['.venv', 'venv', 'env']) {
+    const dir = path.join(root, name);
+    if (!fs.existsSync(path.join(dir, 'pyvenv.cfg'))) continue;
+    const bin = path.join(dir, process.platform === 'win32' ? 'Scripts' : 'bin');
+    const python = path.join(bin, process.platform === 'win32' ? 'python.exe' : 'python');
+    if (fs.existsSync(python)) return { dir, bin, python };
+  }
+  return undefined;
+}
+
+/**
+ * The environment for commands run in the project: with the project's virtual environment active, as VS Code's
+ * Python terminal does, so `python` and `pip` are the project's own (models otherwise run the system Python,
+ * find the packages missing, and ask the user to install what is already there).
+ */
+export function commandEnv(root: string, base: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...base };
+  const venv = projectVenv(root);
+  if (!venv) return env;
+  // On Windows the key is usually "Path", and a copied env object no longer ignores case.
+  const key = Object.keys(env).find((k) => k.toUpperCase() === 'PATH') ?? 'PATH';
+  env[key] = venv.bin + path.delimiter + (env[key] ?? '');
+  env.VIRTUAL_ENV = venv.dir;
+  delete env.PYTHONHOME;
+  return env;
+}
+
 /**
  * If VS Code's own integrated terminal is configured to default to Git Bash
  * or WSL, use that same shell here too. This is very likely why tools that

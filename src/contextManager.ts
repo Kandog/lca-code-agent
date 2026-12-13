@@ -40,13 +40,47 @@ function clean(m: ChatMessage): ChatMessage {
   if (m.tool_calls) out.tool_calls = m.tool_calls;
   if (m.tool_call_id) out.tool_call_id = m.tool_call_id;
   if (m.name) out.name = m.name;
+  if (m.images?.length) out.images = [...m.images];
   return out;
 }
+
+// What one attached picture costs in the context budget, in characters (~1,500 tokens: a page picture of
+// about 1568 px, as vision models count it).
+export const IMAGE_CHARS = 6000;
 
 function size(m: ChatMessage): number {
   let n = (m.content || '').length;
   if (m.tool_calls) for (const c of m.tool_calls) n += (c.function?.arguments || '').length;
+  if (m.images) n += m.images.length * IMAGE_CHARS;
   return n;
+}
+
+/**
+ * Pictures are sent only with the latest message that has them (older ones would fill the context with pages
+ * the model has already seen), and not at all when the model does not take images. Each one taken away leaves
+ * a note, so the model knows to ask again.
+ */
+function limitImages(messages: ChatMessage[], allowed: boolean): void {
+  let keep = -1;
+  if (allowed) {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].images?.length) {
+        keep = i;
+        break;
+      }
+    }
+  }
+  messages.forEach((m, i) => {
+    if (!m.images?.length || i === keep) return;
+    const count = m.images.length;
+    m.content =
+      (m.content || '') +
+      `\n\n[Note from the extension: ${count} picture(s) came with this result and are not shown here ` +
+      (allowed
+        ? '(only the latest pictures are kept, to save context). Call the tool again to see them.]'
+        : '(pictures are not sent to this model). Work from the text.]');
+    delete m.images;
+  });
 }
 
 /** What an older tool call's long argument (file content, script) is replaced with in the request. */
@@ -81,8 +115,16 @@ export function liveMessages(history: ChatMessage[]): ChatMessage[] {
   return history;
 }
 
-export function prepareMessagesForApi(history: ChatMessage[], budgetChars: number): ChatMessage[] {
+export function prepareMessagesForApi(
+  history: ChatMessage[],
+  budgetChars: number,
+  opts: {
+    /** Send pictures (the latest ones); off for models that do not take images, and for hand-off summaries. */
+    images?: boolean;
+  } = {}
+): ChatMessage[] {
   const messages = liveMessages(history).map(clean);
+  limitImages(messages, !!opts.images);
 
   // tool_call_id -> {name, path}
   const calls = new Map<string, { name: string; path: string }>();

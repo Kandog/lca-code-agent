@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { ChatViewProvider } from './ChatViewProvider';
+import { SettingsPanel } from './SettingsPanel';
 import { ensureSetupFile } from './setupConfig';
 import { ensureSkillsDir } from './skillManager';
 import { ensureProjectMemoryTemplate } from './projectMemory';
@@ -33,7 +34,13 @@ export function activate(context: vscode.ExtensionContext) {
   );
 
   context.subscriptions.push(
-    vscode.commands.registerCommand('openaiAgent.openSetupFile', async () => {
+    vscode.commands.registerCommand('openaiAgent.openSetupFile', () => {
+      SettingsPanel.show(context, (saved) => provider.onSettingsSaved(saved));
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand('openaiAgent.openSetupJson', async () => {
       const doc = await vscode.workspace.openTextDocument(setupFilePath);
       await vscode.window.showTextDocument(doc);
     })

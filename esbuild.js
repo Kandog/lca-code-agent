@@ -52,7 +52,7 @@ const options = {
 // Unit tests cover the modules that don't depend on the vscode API; they're
 // bundled to out-test/ and run with Node's built-in test runner (npm test).
 const testOptions = {
-  entryPoints: ['src/test/agent.test.ts', 'src/test/tools.test.ts', 'src/test/policy.test.ts', 'src/test/review.test.ts', 'src/test/loop.test.ts', 'src/test/compaction.test.ts', 'src/test/pdf.test.ts', 'src/test/vision.test.ts'],
+  entryPoints: ['src/test/agent.test.ts', 'src/test/tools.test.ts', 'src/test/policy.test.ts', 'src/test/review.test.ts', 'src/test/loop.test.ts', 'src/test/compaction.test.ts', 'src/test/pdf.test.ts', 'src/test/vision.test.ts', 'src/test/browser.test.ts'],
   // The tools test runs real file I/O against a temp folder with a minimal
   // stand-in for the vscode API.
   alias: { vscode: './src/test/vscodeStub.ts' },

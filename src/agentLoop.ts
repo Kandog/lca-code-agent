@@ -9,6 +9,9 @@ import { analyzeCommand, codeChangesFiles } from './commandPolicy';
 import { getWorkspaceRootReal } from './pathGuard';
 import { getMcpToolDefinitions, isMcpTool, callMcpTool, describeMcpTool } from './mcpManager';
 import { inspectPdf } from './pdfInspect';
+import { sniffFile, viewImage } from './fileKind';
+import { runBrowser, normalizeUrl, isLocalUrl, BROWSER_ACTIONS } from './browser';
+import { startBackground, manageBackground } from './backgroundProcs';
 import { imagesAllowed, markImagesRejected, looksLikeImageRejection } from './vision';
 import { TransientApiError } from './types';
 import { detectShell } from './platform';
@@ -91,6 +94,8 @@ export type StreamNotifier = (event: AgentEvent) => void;
 export const PLATFORM_LABEL = detectShell().label;
 
 const INSPECT_PDF_TOOL = 'inspect_pdf';
+const BROWSER_TOOL = 'browser';
+const BACKGROUND_TOOL = 'background_process';
 
 const TOOL_DEFS: ToolDefinition[] = [
   {
@@ -112,7 +117,8 @@ const TOOL_DEFS: ToolDefinition[] = [
     function: {
       name: 'read_file',
       description:
-        'Read a text file inside the project root. Each output line is prefixed with its line number and a tab ' +
+        'Read a file inside the project root. Text files come back as text; images (PNG, JPEG, GIF, WebP, BMP) ' +
+        'come back as a picture you can look at, with their size; a PDF is passed to inspect_pdf for you. Each text output line is prefixed with its line number and a tab ' +
         '("    12\t") - the prefix is NOT part of the file, never copy it into an edit. Returns up to 2000 lines; for ' +
         'longer files, read further windows with offset/limit. You must read a file before editing it. Files over ' +
         '2 MB can still be read in windows (500 lines by default) but not edited; for those, search_files with the ' +
@@ -155,7 +161,7 @@ const TOOL_DEFS: ToolDefinition[] = [
     function: {
       name: INSPECT_PDF_TOOL,
       description:
-        'Read a PDF in the project the way a person sees it. Each page starts with a DESIGN summary: the rules the ' +
+        'Read a PDF (only PDFs - use read_file for images and text) in the project the way a person sees it. Each page starts with a DESIGN summary: the rules the ' +
         'page follows (box styles with sizes and how text sits in them, rows and vertical stacks with their gaps, ' +
         'how connector lines run, titles) - what you need to draw NEW content in the same style. Then its layout ' +
         'with exact measurements: page size, fonts (real names, even when the PDF stores them as CIDFont+F1), placed images, ' +
@@ -249,14 +255,81 @@ const TOOL_DEFS: ToolDefinition[] = [
         `Run a shell command with the project root as the working directory - run the program, tests, builds, or ` +
         `a small script to reproduce a problem or check a result. This machine is running ${PLATFORM_LABEL}. ` +
         `Default timeout is 120 seconds; pass timeout_ms (up to 600000) for slow jobs such as processing a large ` +
-        `file. Output over ~30,000 characters is shortened, keeping the start and the end.`,
+        `file. Output over ~30,000 characters is shortened, keeping the start and the end. For something that ` +
+        `keeps running - a dev server (npm run dev, npm start, python -m http.server, flask run, dotnet run) - pass ` +
+        `background: true: it returns once the server prints its URL (or after wait_ms) and keeps it running, so ` +
+        `you can test the app with the browser tool. Never start a server without background: it would hang ` +
+        `until the timeout.`,
       parameters: {
         type: 'object',
         properties: {
           command: { type: 'string' },
           timeout_ms: { type: 'number', description: 'Optional timeout in milliseconds (default 120000, max 600000).' },
+          background: { type: 'boolean', description: 'Keep it running in the background (servers, watchers). Manage it with background_process.' },
+          wait_ms: { type: 'number', description: 'With background: how long to wait for it to start and print its URL (default 15000, max 120000).' },
         },
         required: ['command'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: BACKGROUND_TOOL,
+      description:
+        'Manage commands started with execute_command background: true. "list" shows them; "output" shows what ' +
+        'one printed since you last looked (server errors from your browser tests show up here); "stop" ends it ' +
+        '(and everything it started).',
+      parameters: {
+        type: 'object',
+        properties: {
+          action: { type: 'string', enum: ['list', 'output', 'stop'] },
+          id: { type: 'string', description: 'The id from execute_command, e.g. "bg1". Not needed for list.' },
+        },
+        required: ['action'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: BROWSER_TOOL,
+      description:
+        'A real web browser (headless Edge or Chrome on this machine) to test a web app you built or fixed, the way ' +
+        'a user would. Only local pages: http://localhost:PORT, 127.0.0.1, or an HTML file in the project (give its ' +
+        'path). Start the app\'s dev server first with execute_command background: true. One tab; it stays open ' +
+        'between calls. After each step you get the page URL and title, NEW console errors/warnings, failed ' +
+        'requests and dialogs, and a screenshot if you can see images. Actions: ' +
+        'open {url} - load a page, returns its visible text and its controls, each with a CSS selector to use. ' +
+        'click {selector | text | x,y} - click like a mouse; "text" is what the element shows (button label, link ' +
+        'text, placeholder). type {value, selector | text, submit?, clear?} - click the field and type (clears it ' +
+        'first unless clear: false; submit presses Enter). press {key} - Enter, Tab, Escape, ArrowDown, Ctrl+A... ' +
+        'select {selector, value} - pick an option of a <select>. read - visible text and controls again. ' +
+        'screenshot {full_page?}. eval {script} - run a JavaScript expression in the page and return its JSON ' +
+        'result (e.g. document.querySelectorAll("li").length, or an async IIFE). wait {text | selector | timeout_ms}. ' +
+        'console {value?: "error"} - the whole console log. back, reload, resize {width, height}, close.',
+      parameters: {
+        type: 'object',
+        properties: {
+          action: { type: 'string', enum: [...BROWSER_ACTIONS] },
+          url: { type: 'string', description: 'open: http://localhost:3000/path, or a project file such as index.html.' },
+          selector: { type: 'string', description: 'CSS selector of the element (from the "Controls" list, or your own).' },
+          text: { type: 'string', description: 'Find the element by the text it shows instead of a selector.' },
+          index: { type: 'number', description: 'When several elements match, which one (0-based).' },
+          x: { type: 'number' },
+          y: { type: 'number' },
+          value: { type: 'string', description: 'type: the text to type. select: the option. console: a level filter.' },
+          key: { type: 'string', description: 'press: the key or combination.' },
+          submit: { type: 'boolean', description: 'type: press Enter afterwards.' },
+          clear: { type: 'boolean', description: 'type: clear the field first (default true).' },
+          script: { type: 'string', description: 'eval: a JavaScript expression.' },
+          full_page: { type: 'boolean', description: 'screenshot: the whole page, not just the window.' },
+          screenshot: { type: 'boolean', description: 'false: no screenshot after this step.' },
+          width: { type: 'number' },
+          height: { type: 'number' },
+          timeout_ms: { type: 'number' },
+        },
+        required: ['action'],
       },
     },
   },
@@ -412,6 +485,16 @@ const PLAN_TOOL = 'update_plan';
 // on — deleting a file is irreversible enough to warrant that regardless of
 // any shell-command risk heuristic (which doesn't apply to it anyway).
 const ALWAYS_CONFIRM_TOOLS = new Set(['delete_file']);
+// Not read-only (so not in Plan Mode: a click can change the app's data), but they change no project files: no
+// approval for local use, no git snapshot.
+const NO_CHANGE_TOOLS = new Set([BROWSER_TOOL, BACKGROUND_TOOL]);
+
+/** A browser step needs approval only to open a page that is not on this machine ("allowNetworkCommands" on). */
+async function browserStaysLocal(args: any): Promise<boolean> {
+  if (String(args?.action || '').toLowerCase() !== 'open') return true;
+  const n = await normalizeUrl(args?.url);
+  return !n.url || isLocalUrl(n.url);
+}
 // Tools that take a project file in "path".
 const FILE_TOOLS = new Set(['write_file', 'replace_in_file', 'delete_file']);
 const CHANGE_WORDS: Record<string, string> = { M: 'modified', A: 'added', D: 'deleted', R: 'renamed', T: 'type changed' };
@@ -445,20 +528,103 @@ function normalizePlanSteps(raw: unknown): PlanStep[] {
 function sanitizeToolName(rawName: unknown): string {
   const name = typeof rawName === 'string' ? rawName : '';
   const cutIndex = name.search(/[<>{}\s]/);
-  return (cutIndex >= 0 ? name.slice(0, cutIndex) : name).trim();
+  return resolveToolAlias((cutIndex >= 0 ? name.slice(0, cutIndex) : name).trim());
+}
+
+/**
+ * Names models trained on other agents (Claude Code, Cline, Codex, Aider...) reach for out of habit, mapped to
+ * the tool here that does the same job, so "ls_files" or "view_image" just works instead of failing.
+ */
+const TOOL_ALIASES: Record<string, string> = {
+  ls: 'list_files', ls_files: 'list_files', list_dir: 'list_files', list_directory: 'list_files',
+  listdir: 'list_files', list_folder: 'list_files',
+  read: 'read_file', cat: 'read_file', view: 'read_file', view_file: 'read_file', open_file: 'read_file',
+  read_image: 'read_file', view_image: 'read_file', inspect_image: 'read_file', inspect_file: 'read_file',
+  grep: 'search_files', search: 'search_files', rg: 'search_files', grep_search: 'search_files',
+  search_code: 'search_files', find_in_files: 'search_files',
+  read_pdf: INSPECT_PDF_TOOL, view_pdf: INSPECT_PDF_TOOL,
+  write: 'write_file', create_file: 'write_file', write_to_file: 'write_file',
+  edit: 'replace_in_file', edit_file: 'replace_in_file', str_replace: 'replace_in_file',
+  replace: 'replace_in_file', apply_edit: 'replace_in_file',
+  rm: 'delete_file', remove_file: 'delete_file',
+  bash: 'execute_command', shell: 'execute_command', run_command: 'execute_command', run: 'execute_command',
+  exec: 'execute_command', powershell: 'execute_command', terminal: 'execute_command',
+  todo_write: 'update_plan', todowrite: 'update_plan', plan: 'update_plan',
+  browser_action: BROWSER_TOOL, web_browser: BROWSER_TOOL, playwright: BROWSER_TOOL, puppeteer: BROWSER_TOOL,
+  open_browser: BROWSER_TOOL, browse: BROWSER_TOOL,
+  process: BACKGROUND_TOOL, background: BACKGROUND_TOOL, bash_output: BACKGROUND_TOOL, kill_shell: BACKGROUND_TOOL,
+};
+const KNOWN_TOOL_NAMES = new Set<string>([
+  'list_files', 'read_file', 'search_files', INSPECT_PDF_TOOL, 'write_file', 'replace_in_file', 'delete_file',
+  'execute_command', 'update_plan', 'report_findings', BROWSER_TOOL, BACKGROUND_TOOL,
+]);
+
+export function resolveToolAlias(name: string): string {
+  if (!name || KNOWN_TOOL_NAMES.has(name) || isMcpTool(name)) return name;
+  // "functions.read_file", "default_api:read_file", "Read_File", "read-file"
+  const bare = name.replace(/^.*[.:]/, '').replace(/-/g, '_');
+  const lower = bare.toLowerCase();
+  if (KNOWN_TOOL_NAMES.has(lower)) return lower;
+  return TOOL_ALIASES[lower] ?? name;
+}
+
+/**
+ * read_file and inspect_pdf go by what the file really is, not by which one the model picked: a PDF is always
+ * inspected, a picture is always shown as a picture, text is always read as text. A note tells the model which
+ * tool fits next time.
+ */
+async function readByKind(
+  asked: 'read_file' | typeof INSPECT_PDF_TOOL,
+  args: any,
+  tracker: FileStateTracker,
+  attachImages: boolean
+): Promise<tools.ToolResult> {
+  const kind = await sniffFile(args?.path);
+  const note = (used: string, what: string) => `[${args.path} is ${what}, so it was read with ${used} instead of ${asked}.]\n`;
+  const withNote = (r: tools.ToolResult, used: string, what: string): tools.ToolResult =>
+    used === asked ? r : { ...r, output: note(used, what) + r.output };
+
+  if (kind === 'image') return withNote(await viewImage(args.path, { attachImages }), 'read_file', 'an image');
+  if (kind === 'pdf' || (kind === undefined && asked === INSPECT_PDF_TOOL)) {
+    return withNote(
+      await inspectPdf(args?.path, {
+        pages: args?.pages,
+        region: args?.region,
+        include: args?.include,
+        extract_images: !!args?.extract_images,
+        render: !!args?.render,
+        attachImages,
+      }),
+      INSPECT_PDF_TOOL,
+      'a PDF'
+    );
+  }
+  if (kind === 'text') return withNote(await tools.readFile(args.path, tracker, args?.offset, args?.limit), 'read_file', 'a text file');
+  // A binary that is neither PDF nor picture, or a path that can't be read: read_file says why.
+  return tools.readFile(args?.path, tracker, args?.offset, args?.limit);
 }
 
 async function runTool(
   name: string,
   args: any,
   tracker: FileStateTracker,
-  ctx: { /** The model takes pictures, so tools may attach them. */ attachImages: boolean } = { attachImages: false }
+  ctx: {
+    /** The model takes pictures, so tools may attach them. */
+    attachImages: boolean;
+    allowNetwork?: boolean;
+    browserPath?: string;
+  } = { attachImages: false }
 ): Promise<tools.ToolResult> {
+  // Other agents' habits: "file_path" / "filename" / "dir" for "path".
+  if (args && typeof args === 'object' && args.path === undefined) {
+    const p = args.file_path ?? args.filepath ?? args.filename ?? args.file ?? args.dir ?? args.directory;
+    if (typeof p === 'string') args = { ...args, path: p };
+  }
   switch (name) {
     case 'list_files':
       return tools.listFiles(args?.path && args.path.trim() ? args.path : '.', !!args?.recursive);
     case 'read_file':
-      return tools.readFile(args?.path, tracker, args?.offset, args?.limit);
+      return readByKind('read_file', args, tracker, ctx.attachImages);
     case 'search_files':
       return tools.searchFiles(
         args?.pattern,
@@ -468,14 +634,7 @@ async function runTool(
         args?.max_results
       );
     case INSPECT_PDF_TOOL:
-      return inspectPdf(args?.path, {
-        pages: args?.pages,
-        region: args?.region,
-        include: args?.include,
-        extract_images: !!args?.extract_images,
-        render: !!args?.render,
-        attachImages: ctx.attachImages,
-      });
+      return readByKind(INSPECT_PDF_TOOL, args, tracker, ctx.attachImages);
     case 'write_file':
       return tools.writeFile(args?.path, args?.content ?? '', tracker);
     case 'replace_in_file':
@@ -490,12 +649,20 @@ async function runTool(
             'Error: no command text was received for execute_command. The tool call may have been malformed by the server/model — try rephrasing the request.',
         };
       }
+      if (args?.background === true || args?.background === 'true') return startBackground(args.command, args?.wait_ms);
       return tools.executeCommand(args.command, args?.timeout_ms);
+    case BROWSER_TOOL:
+      return runBrowser(args, { attachImages: ctx.attachImages, allowNetwork: !!ctx.allowNetwork, browserPath: ctx.browserPath });
+    case BACKGROUND_TOOL:
+      return manageBackground(args);
     default: {
       logError('runTool: unknown tool name after sanitization', name);
       return {
         ok: false,
-        output: `Error: unknown tool "${name.slice(0, 120)}". The model's tool call was likely malformed by the server. Check the Log for the raw call.`,
+        output:
+          `Error: unknown tool "${name.slice(0, 120)}". The tools available are: ${TOOL_DEFS.map((t) => t.function.name).join(', ')}` +
+          ' (plus any MCP tools listed). Call one of those by its exact name - e.g. list_files to see files, ' +
+          'read_file for text files and images, inspect_pdf for PDFs.',
       };
     }
   }
@@ -768,7 +935,8 @@ export async function runAgentTurn(
   // The reviewer gets no plan (it would replace the main agent's in the chat) and no MCP tools.
   const baseTools = isReviewer ? TOOL_DEFS.filter((t) => t.function.name !== PLAN_TOOL) : [...TOOL_DEFS, ...getMcpToolDefinitions()];
   const allTools = baseTools.filter((t) => {
-    if (!executeCommandEnabled && t.function.name === 'execute_command') return false;
+    if (!executeCommandEnabled && (t.function.name === 'execute_command' || t.function.name === BACKGROUND_TOOL)) return false;
+    if (!cfg.browserEnabled && t.function.name === BROWSER_TOOL) return false;
     // Plan Mode: only read-only tools are even offered to the model, so it
     // physically cannot request a file edit, a command, or an MCP tool
     // (MCP tools are unknown/arbitrary, so treated as mutating by default).
@@ -1320,11 +1488,14 @@ export async function runAgentTurn(
           !!targetPath &&
           (isAgentFile(targetPath) ||
             (name === 'write_file' && !(await fs.stat(path.resolve(root, targetPath)).then(() => true, () => false))));
-        const mutates = !READ_ONLY_TOOLS.has(name) && !(name === 'execute_command' && review.readOnly);
+        const mutates =
+          !READ_ONLY_TOOLS.has(name) && !NO_CHANGE_TOOLS.has(name) && !(name === 'execute_command' && review.readOnly);
 
         let approvalNote: string | undefined;
         let needsApproval: boolean;
         if (READ_ONLY_TOOLS.has(name)) needsApproval = false;
+        else if (name === BROWSER_TOOL) needsApproval = !autoApprove && !(await browserStaysLocal(args));
+        else if (name === BACKGROUND_TOOL) needsApproval = false;
         else if (risk.flagged) needsApproval = true;
         else if (cfg.autoApproveChecks && FILE_TOOLS.has(name) && ownFile) needsApproval = false;
         else if (cfg.autoApproveChecks && name === 'execute_command' && !review.approvalReasons.length) needsApproval = false;
@@ -1410,7 +1581,16 @@ export async function runAgentTurn(
           toolResult = await callMcpTool(name, args);
           notify({ type: 'tool_result', toolName: describeMcpTool(name), ok: toolResult.ok, output: toolResult.output });
         } else {
-          toolResult = await runTool(name, args, tracker, { attachImages: imagesAllowed(cfg, modelKey) });
+          toolResult = await runTool(name, args, tracker, {
+            attachImages: imagesAllowed(cfg, modelKey),
+            allowNetwork: cfg.allowNetworkCommands,
+            browserPath: cfg.browserPath,
+          });
+          if (name === 'execute_command' && args?.background && toolResult.ok) {
+            notify({ type: 'notice', message: `Started in the background: ${String(args.command).slice(0, 120)} (stops when the agent stops it or VS Code closes).` });
+          }
+          // Using the app in a browser runs the code.
+          if (name === BROWSER_TOOL && toolResult.ok && args?.action !== 'close') unverifiedCodeEdit = false;
           if (name === 'delete_file' && toolResult.ok) tracker.forgetCreated(path.resolve(root, targetPath));
           notify({ type: 'tool_result', toolName: name, ok: toolResult.ok, output: toolResult.output });
           if (toolResult.ok && FILE_TOOLS.has(name)) turn.changedFiles.add(targetPath);

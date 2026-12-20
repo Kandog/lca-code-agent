@@ -90,6 +90,10 @@ export interface SetupConfig {
    * rejects them. 'on': always send. 'off': never; tools describe pages as text only.
    */
   imageInput: ImageInput;
+  /** The "browser" tool: a headless Edge/Chrome the agent uses to test web apps. */
+  browserEnabled: boolean;
+  /** Program file of the browser; empty = find Edge, Chrome or Chromium. */
+  browserPath: string;
   anthropicBaseUrl: string;
   anthropicApiKey: string;
   anthropicAuthToken: string;
@@ -136,6 +140,8 @@ export const DEFAULT_SETUP_CONFIG: SetupConfig = {
   compactAtPercent: 70,
   taskMode: 'auto',
   imageInput: 'auto',
+  browserEnabled: true,
+  browserPath: '',
   anthropicBaseUrl: '',
   anthropicApiKey: '',
   anthropicAuthToken: '',
@@ -305,6 +311,8 @@ export function readSetupConfigFromFile(): SetupConfig {
           : DEFAULT_SETUP_CONFIG.compactAtPercent,
       taskMode: (['auto', 'command', 'off'] as const).includes(parsed.taskMode) ? parsed.taskMode : DEFAULT_SETUP_CONFIG.taskMode,
       imageInput: (['auto', 'on', 'off'] as const).includes(parsed.imageInput) ? parsed.imageInput : DEFAULT_SETUP_CONFIG.imageInput,
+      browserEnabled: typeof parsed.browserEnabled === 'boolean' ? parsed.browserEnabled : DEFAULT_SETUP_CONFIG.browserEnabled,
+      browserPath: typeof parsed.browserPath === 'string' ? parsed.browserPath.trim() : DEFAULT_SETUP_CONFIG.browserPath,
       // Anthropic fields: setup.json value wins, then the matching env var
       // (same names Claude Code/the Anthropic SDKs use), then empty.
       anthropicBaseUrl: pickString(parsed.anthropicBaseUrl, process.env.ANTHROPIC_BASE_URL).trim().replace(/\/+$/, ''),

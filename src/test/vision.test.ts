@@ -271,3 +271,54 @@ test('a tool call written as text that cannot be read: the model is told nothing
   assert.ok(history.some((m) => m.role === 'tool'));
   assert.equal(history.at(-1)?.content, 'The page has a blue box and the word Hello.');
 });
+
+// ---------------------------------------------------------------------------
+// Each file goes to the tool for its type, whichever one the model picked; habit names from other agents work.
+// ---------------------------------------------------------------------------
+
+test('inspect_pdf on a PNG shows the picture instead of failing with "not a PDF"', async () => {
+  rejectImages = false;
+  fs.writeFileSync(path.join(root, 'Screenshot.png'), encodePng(3, 2, new Uint8Array(3 * 2 * 3).fill(200), 3));
+  script = [
+    { role: 'assistant', content: null, tool_calls: [{ id: 'p1', type: 'function', function: { name: 'inspect_pdf', arguments: '{"path":"Screenshot.png"}' } }] },
+    { role: 'assistant', content: 'A grey picture.' },
+  ];
+  const { history } = await turn();
+  const tool = history.find((m) => m.role === 'tool')!;
+  assert.doesNotMatch(String(tool.content), /not a PDF/);
+  assert.match(String(tool.content), /is an image, so it was read with read_file instead of inspect_pdf/);
+  assert.match(String(tool.content), /PNG image, 3 x 2 px/);
+  const second = requests[1].messages;
+  const toolIdx = second.findIndex((m: any) => m.role === 'tool');
+  assert.ok(second[toolIdx + 1].content.some((p: any) => p.type === 'image_url'), 'the picture is sent');
+});
+
+test('read_file on a PDF is inspected; ls_files and file_path work', async () => {
+  rejectImages = false;
+  script = [
+    {
+      role: 'assistant',
+      content: null,
+      tool_calls: [
+        { id: 'a1', type: 'function', function: { name: 'ls_files', arguments: '{}' } },
+        { id: 'a2', type: 'function', function: { name: 'functions.Read', arguments: '{"file_path":"doc.pdf"}' } },
+      ],
+    },
+    { role: 'assistant', content: 'Done.' },
+  ];
+  const { history } = await turn();
+  const results = history.filter((m) => m.role === 'tool').map((m) => String(m.content));
+  assert.doesNotMatch(results[0], /unknown tool/);
+  assert.match(results[0], /doc\.pdf/);
+  assert.match(results[1], /is a PDF, so it was read with inspect_pdf instead of read_file/);
+  assert.match(results[1], /RECT \[20 40 80 80\]/);
+});
+
+test('a truly unknown tool lists the tools that exist', async () => {
+  script = [
+    { role: 'assistant', content: null, tool_calls: [{ id: 'u1', type: 'function', function: { name: 'frobnicate', arguments: '{}' } }] },
+    { role: 'assistant', content: 'Done.' },
+  ];
+  const { history } = await turn();
+  assert.match(String(history.find((m) => m.role === 'tool')!.content), /unknown tool "frobnicate"\. The tools available are: list_files, read_file/);
+});

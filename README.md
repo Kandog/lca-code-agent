@@ -67,6 +67,8 @@ On first activation the extension creates:
   "compactAtPercent": 70,
   "taskMode": "auto",
   "imageInput": "auto",
+  "browserEnabled": true,
+  "browserPath": "",
   "reviewMode": "off",
   "reviewerModel": "",
   "maxReviewRounds": 3,
@@ -110,7 +112,9 @@ Agent behaviour settings (all optional):
 | `contextWindowTokens` | 0 | The model's total context window in tokens (prompt + reply), e.g. `131072`. When set, every request is sized to fit it: older tool output and old file contents are shortened first, and only if the latest messages alone are too big does the reply budget (`maxTokens`) shrink for that request. `0` = unknown: the first time the server answers "request exceeds the context window", the agent reads the window size and the real prompt size from the error, measures how many characters make a token for this model, shortens the conversation and retries automatically (up to 3 times), and sizes later requests to fit. With this working, a server-side option like `fit_max_tokens` is not needed. |
 | `autoContinue` | true | If the model announces a step ("Let me fix…") but doesn't make the tool call, or changes code and finishes without running anything, the agent automatically asks it to carry on or verify (at most twice and once per turn respectively). A syntax check or linter (`python -m py_compile`, `ruff`, `tsc`, …) doesn't count as running the code. Whatever the model claims, the extension itself marks a turn as **not finished** when it ends on an announced-but-not-taken step, and as **untested** when code changed but never ran. It also stops a turn that keeps repeating the same reads (a sign the model has lost track). |
 | `editDiagnostics` | true | After each edit, report new errors VS Code's language support (Pylance, TypeScript, …) finds in the edited file. |
-| `imageInput` | `"auto"` | Whether `inspect_pdf` shows the model pictures of the pages, as well as the text layout. `"auto"`: send them, and if the server rejects a request that has one (a text-only model), leave them out for that model for the rest of the VS Code session and redo the step with text only. `"on"`: always send. `"off"`: never (text layout only). |
+| `browserEnabled` | true | Offer the `browser` tool: a headless Edge or Chrome already installed on this machine, which the agent uses to test web apps it builds or fixes. It opens only local pages (`localhost`, `127.0.0.1`, project HTML files), and pages can't reach the internet (requests are blocked and reported) unless `allowNetworkCommands` is on. |
+| `browserPath` | `""` | The browser's program file. Empty = find Edge, then Chrome, Chromium or Brave. |
+| `imageInput` | `"auto"` | Whether `inspect_pdf` and `read_file` (for images) and the `browser` screenshots show the model pictures, as well as the text layout. `"auto"`: send them, and if the server rejects a request that has one (a text-only model), leave them out for that model for the rest of the VS Code session and redo the step with text only. `"on"`: always send. `"off"`: never (text layout only). |
 
 ### OpenAI-compatible (default, `"provider": "openai"`)
 
@@ -467,7 +471,16 @@ Built-in tools, all confined to the project root:
 - `delete_file` — delete a file or folder
 - `execute_command` — run a shell command with cwd pinned to the project root; default
   timeout 120 s, `timeout_ms` up to 10 minutes for slow jobs; long output is shortened
-  keeping the start and end
+  keeping the start and end. `background: true` keeps a dev server running (it returns once the
+  server prints its URL) so the app can be tested in the browser
+- `background_process` — list background commands, read what they printed since last time, stop them
+  (with everything they started). All stop when VS Code closes
+- `browser` — test a web app like a user: `open` a local URL or project HTML file, `click` (by CSS
+  selector or visible text), `type`, `press`, `select`, `read`, `screenshot`, `eval` (JavaScript in
+  the page), `wait`, `console`, `back`, `reload`, `resize`, `close`. Each step reports new console
+  errors and warnings, failed requests, dialogs, and a screenshot (or the page text for text-only
+  models). It drives the installed Edge/Chrome over the DevTools protocol on a pipe: no extra
+  packages, no download, no open port. Local use needs no approval; it isn't offered in Plan Mode
 - `update_plan` — track the task's step checklist
 - `inspect_pdf` — read a PDF the way Claude Code does, so the model can rebuild or match it.
   Each page starts with a DESIGN summary — the rules the page follows: box styles with their

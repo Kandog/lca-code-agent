@@ -50,6 +50,9 @@ const FIELDS: FieldSpec[] = [
   { key: 'autoGitSnapshot', label: 'Git snapshot before first change', type: 'bool', section: 'Approvals & safety' },
   { key: 'gitCheckpoints', label: 'Commit a git checkpoint after each change', type: 'bool', section: 'Approvals & safety' },
 
+  { key: 'browserEnabled', label: 'Browser for testing web apps', type: 'bool', section: 'Approvals & safety', help: 'A headless Edge/Chrome the agent uses to open local pages (localhost, project HTML files), click, type and read console errors. Pages cannot reach the internet unless network commands are allowed.' },
+  { key: 'browserPath', label: 'Browser program', type: 'text', section: 'Approvals & safety', help: 'Empty = find Edge, Chrome or Chromium. Or the full path to msedge.exe / chrome.exe.' },
+
   // Agent
   { key: 'maxAgentSteps', label: 'Max steps per turn', type: 'number', section: 'Agent', min: 1, step: 1 },
   { key: 'autoContinue', label: 'Auto-continue', type: 'bool', section: 'Agent' },

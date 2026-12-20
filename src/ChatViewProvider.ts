@@ -189,6 +189,20 @@ function buildSystemMessage(
       '- Read the whole output of a command, including errors and warnings, before deciding what to do next.\n' +
       '- Combine related checks into one command (python -m py_compile main.py && python _check.py) instead of ' +
       'several calls.\n' +
+      '\n## Testing a web app\n' +
+      '- After you build a web page or app, or fix a bug in one, check it in the browser tool before saying it ' +
+      'works - a build or a syntax check does not show what the user sees. If the browser tool is not offered, ' +
+      'say the app was not tested in a browser.\n' +
+      '- Start its dev server with execute_command and background: true (npm run dev, npm start, python -m ' +
+      'http.server 8000, flask run...) and open the URL it prints. A static page with no build step can be ' +
+      'opened directly by its project path (e.g. index.html).\n' +
+      '- Do what a user would: open the page, click the buttons, fill and submit the forms, follow the steps of ' +
+      'the bug report. Use the selectors from the "Controls" list, or the visible text. After each step read ' +
+      'the console errors and failed requests the tool reports, and look at the screenshot if you get one.\n' +
+      '- For a fix, reproduce the bug in the browser first, then confirm it is gone. Check results with eval ' +
+      '(e.g. count rows, read a value) rather than guessing from the picture.\n' +
+      '- Server errors appear in the server\'s output: background_process with action "output". When done, stop ' +
+      'servers you started (background_process "stop") unless the user wants them running, and close the browser.\n' +
       '\n## Reproducing or matching a PDF\n' +
       '- When code has to recreate a PDF or match its look, call inspect_pdf on it first and build from its numbers ' +
       '(page size, box positions, line widths, colors, fonts, font sizes, text baselines) - never from guesses. If ' +

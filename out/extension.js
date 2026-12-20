@@ -3272,8 +3272,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path16) {
-      let input = path16;
+    function removeDotSegments(path17) {
+      let input = path17;
       const output = [];
       let nextSlash = -1;
       let len = 0;
@@ -3682,8 +3682,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path16 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path16 && path16 !== "/" ? path16 : void 0;
+        const path17 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path17 && path17 !== "/" ? path17 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -7195,12 +7195,12 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name}"`);
       return f;
     };
-    function addFormats(ajv, list, fs13, exportName) {
+    function addFormats(ajv, list, fs15, exportName) {
       var _a3;
       var _b;
       (_a3 = (_b = ajv.opts.code).formats) !== null && _a3 !== void 0 ? _a3 : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
       for (const f of list)
-        ajv.addFormat(f, fs13[f]);
+        ajv.addFormat(f, fs15[f]);
     }
     module2.exports = exports2 = formatsPlugin;
     Object.defineProperty(exports2, "__esModule", { value: true });
@@ -7213,8 +7213,8 @@ var require_windows = __commonJS({
   "node_modules/isexe/windows.js"(exports2, module2) {
     module2.exports = isexe;
     isexe.sync = sync;
-    var fs13 = require("fs");
-    function checkPathExt(path16, options) {
+    var fs15 = require("fs");
+    function checkPathExt(path17, options) {
       var pathext = options.pathExt !== void 0 ? options.pathExt : process.env.PATHEXT;
       if (!pathext) {
         return true;
@@ -7225,25 +7225,25 @@ var require_windows = __commonJS({
       }
       for (var i = 0; i < pathext.length; i++) {
         var p = pathext[i].toLowerCase();
-        if (p && path16.substr(-p.length).toLowerCase() === p) {
+        if (p && path17.substr(-p.length).toLowerCase() === p) {
           return true;
         }
       }
       return false;
     }
-    function checkStat(stat7, path16, options) {
-      if (!stat7.isSymbolicLink() && !stat7.isFile()) {
+    function checkStat(stat8, path17, options) {
+      if (!stat8.isSymbolicLink() && !stat8.isFile()) {
         return false;
       }
-      return checkPathExt(path16, options);
+      return checkPathExt(path17, options);
     }
-    function isexe(path16, options, cb) {
-      fs13.stat(path16, function(er, stat7) {
-        cb(er, er ? false : checkStat(stat7, path16, options));
+    function isexe(path17, options, cb) {
+      fs15.stat(path17, function(er, stat8) {
+        cb(er, er ? false : checkStat(stat8, path17, options));
       });
     }
-    function sync(path16, options) {
-      return checkStat(fs13.statSync(path16), path16, options);
+    function sync(path17, options) {
+      return checkStat(fs15.statSync(path17), path17, options);
     }
   }
 });
@@ -7253,22 +7253,22 @@ var require_mode = __commonJS({
   "node_modules/isexe/mode.js"(exports2, module2) {
     module2.exports = isexe;
     isexe.sync = sync;
-    var fs13 = require("fs");
-    function isexe(path16, options, cb) {
-      fs13.stat(path16, function(er, stat7) {
-        cb(er, er ? false : checkStat(stat7, options));
+    var fs15 = require("fs");
+    function isexe(path17, options, cb) {
+      fs15.stat(path17, function(er, stat8) {
+        cb(er, er ? false : checkStat(stat8, options));
       });
     }
-    function sync(path16, options) {
-      return checkStat(fs13.statSync(path16), options);
+    function sync(path17, options) {
+      return checkStat(fs15.statSync(path17), options);
     }
-    function checkStat(stat7, options) {
-      return stat7.isFile() && checkMode(stat7, options);
+    function checkStat(stat8, options) {
+      return stat8.isFile() && checkMode(stat8, options);
     }
-    function checkMode(stat7, options) {
-      var mod = stat7.mode;
-      var uid2 = stat7.uid;
-      var gid = stat7.gid;
+    function checkMode(stat8, options) {
+      var mod = stat8.mode;
+      var uid2 = stat8.uid;
+      var gid = stat8.gid;
       var myUid = options.uid !== void 0 ? options.uid : process.getuid && process.getuid();
       var myGid = options.gid !== void 0 ? options.gid : process.getgid && process.getgid();
       var u = parseInt("100", 8);
@@ -7284,7 +7284,7 @@ var require_mode = __commonJS({
 // node_modules/isexe/index.js
 var require_isexe = __commonJS({
   "node_modules/isexe/index.js"(exports2, module2) {
-    var fs13 = require("fs");
+    var fs15 = require("fs");
     var core;
     if (process.platform === "win32" || global.TESTING_WINDOWS) {
       core = require_windows();
@@ -7293,7 +7293,7 @@ var require_isexe = __commonJS({
     }
     module2.exports = isexe;
     isexe.sync = sync;
-    function isexe(path16, options, cb) {
+    function isexe(path17, options, cb) {
       if (typeof options === "function") {
         cb = options;
         options = {};
@@ -7303,7 +7303,7 @@ var require_isexe = __commonJS({
           throw new TypeError("callback not provided");
         }
         return new Promise(function(resolve4, reject) {
-          isexe(path16, options || {}, function(er, is) {
+          isexe(path17, options || {}, function(er, is) {
             if (er) {
               reject(er);
             } else {
@@ -7312,7 +7312,7 @@ var require_isexe = __commonJS({
           });
         });
       }
-      core(path16, options || {}, function(er, is) {
+      core(path17, options || {}, function(er, is) {
         if (er) {
           if (er.code === "EACCES" || options && options.ignoreErrors) {
             er = null;
@@ -7322,9 +7322,9 @@ var require_isexe = __commonJS({
         cb(er, is);
       });
     }
-    function sync(path16, options) {
+    function sync(path17, options) {
       try {
-        return core.sync(path16, options || {});
+        return core.sync(path17, options || {});
       } catch (er) {
         if (options && options.ignoreErrors || er.code === "EACCES") {
           return false;
@@ -7340,7 +7340,7 @@ var require_isexe = __commonJS({
 var require_which = __commonJS({
   "node_modules/which/which.js"(exports2, module2) {
     var isWindows = process.platform === "win32" || process.env.OSTYPE === "cygwin" || process.env.OSTYPE === "msys";
-    var path16 = require("path");
+    var path17 = require("path");
     var COLON = isWindows ? ";" : ":";
     var isexe = require_isexe();
     var getNotFoundError = (cmd) => Object.assign(new Error(`not found: ${cmd}`), { code: "ENOENT" });
@@ -7378,7 +7378,7 @@ var require_which = __commonJS({
           return opt.all && found.length ? resolve4(found) : reject(getNotFoundError(cmd));
         const ppRaw = pathEnv[i];
         const pathPart = /^".*"$/.test(ppRaw) ? ppRaw.slice(1, -1) : ppRaw;
-        const pCmd = path16.join(pathPart, cmd);
+        const pCmd = path17.join(pathPart, cmd);
         const p = !pathPart && /^\.[\\\/]/.test(cmd) ? cmd.slice(0, 2) + pCmd : pCmd;
         resolve4(subStep(p, i, 0));
       });
@@ -7405,7 +7405,7 @@ var require_which = __commonJS({
       for (let i = 0; i < pathEnv.length; i++) {
         const ppRaw = pathEnv[i];
         const pathPart = /^".*"$/.test(ppRaw) ? ppRaw.slice(1, -1) : ppRaw;
-        const pCmd = path16.join(pathPart, cmd);
+        const pCmd = path17.join(pathPart, cmd);
         const p = !pathPart && /^\.[\\\/]/.test(cmd) ? cmd.slice(0, 2) + pCmd : pCmd;
         for (let j = 0; j < pathExt.length; j++) {
           const cur = p + pathExt[j];
@@ -7453,7 +7453,7 @@ var require_path_key = __commonJS({
 var require_resolveCommand = __commonJS({
   "node_modules/cross-spawn/lib/util/resolveCommand.js"(exports2, module2) {
     "use strict";
-    var path16 = require("path");
+    var path17 = require("path");
     var which = require_which();
     var getPathKey = require_path_key();
     function resolveCommandAttempt(parsed, withoutPathExt) {
@@ -7471,7 +7471,7 @@ var require_resolveCommand = __commonJS({
       try {
         resolved = which.sync(parsed.command, {
           path: env[getPathKey({ env })],
-          pathExt: withoutPathExt ? path16.delimiter : void 0
+          pathExt: withoutPathExt ? path17.delimiter : void 0
         });
       } catch (e) {
       } finally {
@@ -7480,7 +7480,7 @@ var require_resolveCommand = __commonJS({
         }
       }
       if (resolved) {
-        resolved = path16.resolve(hasCustomCwd ? parsed.options.cwd : "", resolved);
+        resolved = path17.resolve(hasCustomCwd ? parsed.options.cwd : "", resolved);
       }
       return resolved;
     }
@@ -7534,8 +7534,8 @@ var require_shebang_command = __commonJS({
       if (!match) {
         return null;
       }
-      const [path16, argument] = match[0].replace(/#! ?/, "").split(" ");
-      const binary = path16.split("/").pop();
+      const [path17, argument] = match[0].replace(/#! ?/, "").split(" ");
+      const binary = path17.split("/").pop();
       if (binary === "env") {
         return argument;
       }
@@ -7548,16 +7548,16 @@ var require_shebang_command = __commonJS({
 var require_readShebang = __commonJS({
   "node_modules/cross-spawn/lib/util/readShebang.js"(exports2, module2) {
     "use strict";
-    var fs13 = require("fs");
+    var fs15 = require("fs");
     var shebangCommand = require_shebang_command();
     function readShebang(command) {
       const size2 = 150;
       const buffer = Buffer.alloc(size2);
       let fd;
       try {
-        fd = fs13.openSync(command, "r");
-        fs13.readSync(fd, buffer, 0, size2, 0);
-        fs13.closeSync(fd);
+        fd = fs15.openSync(command, "r");
+        fs15.readSync(fd, buffer, 0, size2, 0);
+        fs15.closeSync(fd);
       } catch (e) {
       }
       return shebangCommand(buffer.toString());
@@ -7570,7 +7570,7 @@ var require_readShebang = __commonJS({
 var require_parse = __commonJS({
   "node_modules/cross-spawn/lib/parse.js"(exports2, module2) {
     "use strict";
-    var path16 = require("path");
+    var path17 = require("path");
     var resolveCommand = require_resolveCommand();
     var escape2 = require_escape();
     var readShebang = require_readShebang();
@@ -7595,7 +7595,7 @@ var require_parse = __commonJS({
       const needsShell = !isExecutableRegExp.test(commandFile);
       if (parsed.options.forceShell || needsShell) {
         const needsDoubleEscapeMetaChars = isCmdShimRegExp.test(commandFile);
-        parsed.command = path16.normalize(parsed.command);
+        parsed.command = path17.normalize(parsed.command);
         parsed.command = escape2.command(parsed.command);
         parsed.args = parsed.args.map((arg) => escape2.argument(arg, needsDoubleEscapeMetaChars));
         const shellCommand = [parsed.command].concat(parsed.args).join(" ");
@@ -7685,7 +7685,7 @@ var require_cross_spawn = __commonJS({
     var cp = require("child_process");
     var parse4 = require_parse();
     var enoent = require_enoent();
-    function spawn2(command, args, options) {
+    function spawn4(command, args, options) {
       const parsed = parse4(command, args, options);
       const spawned = cp.spawn(parsed.command, parsed.args, parsed.options);
       enoent.hookChildProcess(spawned, parsed);
@@ -7697,8 +7697,8 @@ var require_cross_spawn = __commonJS({
       result.error = result.error || enoent.verifyENOENTSync(result.status, parsed);
       return result;
     }
-    module2.exports = spawn2;
-    module2.exports.spawn = spawn2;
+    module2.exports = spawn4;
+    module2.exports.spawn = spawn4;
     module2.exports.sync = spawnSync;
     module2.exports._parse = parse4;
     module2.exports._enoent = enoent;
@@ -8068,9 +8068,9 @@ function lookupRect(arr, fallback) {
 function lookupNormalRect(arr, fallback) {
   return isNumberArray(arr, 4) ? Util.normalizeRect(arr) : fallback;
 }
-function parseXFAPath(path16) {
+function parseXFAPath(path17) {
   const positionPattern = /(.+)\[(\d+)\]$/;
-  return path16.split(".").map((component) => {
+  return path17.split(".").map((component) => {
     const m = component.match(positionPattern);
     if (m) {
       return {
@@ -12500,7 +12500,7 @@ function getFamilyName(str3) {
 function generateFont({
   alias,
   local,
-  path: path16,
+  path: path17,
   fallback,
   style,
   ultimate
@@ -12518,7 +12518,7 @@ function generateFont({
   if (alias) {
     const substitution = substitutionMap.get(alias);
     const aliasAppend = append || getStyleToAppend(style);
-    Object.assign(result, generateFont(substitution, src, localFontPath, useFallback && !fallback, usePath && !path16, aliasAppend));
+    Object.assign(result, generateFont(substitution, src, localFontPath, useFallback && !fallback, usePath && !path17, aliasAppend));
   }
   if (style) {
     result.style = style;
@@ -12530,11 +12530,11 @@ function generateFont({
     const fallbackInfo = substitutionMap.get(fallback);
     const {
       ultimate: fallbackUltimate
-    } = generateFont(fallbackInfo, src, localFontPath, useFallback, usePath && !path16, append);
+    } = generateFont(fallbackInfo, src, localFontPath, useFallback, usePath && !path17, append);
     result.ultimate ||= fallbackUltimate;
   }
-  if (usePath && path16 && localFontPath) {
-    src.push(`url(${localFontPath}${path16})`);
+  if (usePath && path17 && localFontPath) {
+    src.push(`url(${localFontPath}${path17})`);
   }
   return result;
 }
@@ -14473,13 +14473,13 @@ function writeXFADataForAcroform(str3, changes) {
       continue;
     }
     const {
-      path: path16,
+      path: path17,
       value
     } = xfa;
-    if (!path16) {
+    if (!path17) {
       continue;
     }
-    const nodePath = parseXFAPath(path16);
+    const nodePath = parseXFAPath(path17);
     let node2 = xml.documentElement.searchNode(nodePath, 0);
     if (!node2 && nodePath.length > 1) {
       node2 = xml.documentElement.searchNode([nodePath.at(-1)], 0);
@@ -14487,7 +14487,7 @@ function writeXFADataForAcroform(str3, changes) {
     if (node2) {
       node2.childNodes = Array.isArray(value) ? value.map((val) => new SimpleDOMNode("value", val)) : [new SimpleDOMNode("#text", value)];
     } else {
-      warn(`Node not found for path: ${path16}`);
+      warn(`Node not found for path: ${path17}`);
     }
   }
   const buffer = [];
@@ -16480,7 +16480,7 @@ var init_pdf_worker = __esm({
           var defineProperty = Object.defineProperty;
           var stringSlice = uncurryThis("".slice);
           var replace = uncurryThis("".replace);
-          var join15 = uncurryThis([].join);
+          var join16 = uncurryThis([].join);
           var CONFIGURABLE_LENGTH = DESCRIPTORS && !fails(function() {
             return defineProperty(function() {
             }, "length", { value: 8 }).length !== 8;
@@ -16507,7 +16507,7 @@ var init_pdf_worker = __esm({
             }
             var state = enforceInternalState(value);
             if (!hasOwn(state, "source")) {
-              state.source = join15(TEMPLATE2, typeof name == "string" ? name : "");
+              state.source = join16(TEMPLATE2, typeof name == "string" ? name : "");
             }
             return value;
           };
@@ -17646,9 +17646,9 @@ var init_pdf_worker = __esm({
               anObject(this);
               aCallable(predicate);
               var record2 = getIteratorDirect(this);
-              var counter3 = 0;
+              var counter4 = 0;
               return !iterate(record2, function(value, stop) {
-                if (!predicate(value, counter3++)) return stop();
+                if (!predicate(value, counter4++)) return stop();
               }, { IS_RECORD: true, INTERRUPTED: true }).stopped;
             }
           });
@@ -17704,9 +17704,9 @@ var init_pdf_worker = __esm({
               anObject(this);
               aCallable(predicate);
               var record2 = getIteratorDirect(this);
-              var counter3 = 0;
+              var counter4 = 0;
               return iterate(record2, function(value, stop) {
-                if (predicate(value, counter3++)) return stop(value);
+                if (predicate(value, counter4++)) return stop(value);
               }, { IS_RECORD: true, INTERRUPTED: true }).result;
             }
           });
@@ -17726,9 +17726,9 @@ var init_pdf_worker = __esm({
               anObject(this);
               aCallable(fn);
               var record2 = getIteratorDirect(this);
-              var counter3 = 0;
+              var counter4 = 0;
               iterate(record2, function(value) {
-                fn(value, counter3++);
+                fn(value, counter4++);
               }, { IS_RECORD: true });
             }
           });
@@ -17763,15 +17763,15 @@ var init_pdf_worker = __esm({
               var record2 = getIteratorDirect(this);
               var noInitial = arguments.length < 2;
               var accumulator = noInitial ? void 0 : arguments[1];
-              var counter3 = 0;
+              var counter4 = 0;
               iterate(record2, function(value) {
                 if (noInitial) {
                   noInitial = false;
                   accumulator = value;
                 } else {
-                  accumulator = reducer(accumulator, value, counter3);
+                  accumulator = reducer(accumulator, value, counter4);
                 }
-                counter3++;
+                counter4++;
               }, { IS_RECORD: true });
               if (noInitial) throw new $TypeError("Reduce of empty iterator with no initial value");
               return accumulator;
@@ -17793,9 +17793,9 @@ var init_pdf_worker = __esm({
               anObject(this);
               aCallable(predicate);
               var record2 = getIteratorDirect(this);
-              var counter3 = 0;
+              var counter4 = 0;
               return iterate(record2, function(value, stop) {
-                if (predicate(value, counter3++)) return stop();
+                if (predicate(value, counter4++)) return stop();
               }, { IS_RECORD: true, INTERRUPTED: true }).stopped;
             }
           });
@@ -40839,12 +40839,12 @@ var init_pdf_worker = __esm({
       }
       execute(initialStack) {
         const stack = new PostScriptStack(initialStack);
-        let counter3 = 0;
+        let counter4 = 0;
         const operators2 = this.operators;
         const length = operators2.length;
         let operator, a, b;
-        while (counter3 < length) {
-          operator = operators2[counter3++];
+        while (counter4 < length) {
+          operator = operators2[counter4++];
           if (typeof operator === "number") {
             stack.push(operator);
             continue;
@@ -40854,12 +40854,12 @@ var init_pdf_worker = __esm({
               b = stack.pop();
               a = stack.pop();
               if (!a) {
-                counter3 = b;
+                counter4 = b;
               }
               break;
             case "j":
               a = stack.pop();
-              counter3 = a;
+              counter4 = a;
               break;
             case "abs":
               a = stack.pop();
@@ -49651,11 +49651,11 @@ var init_pdf_worker = __esm({
         if (obj instanceof Dict && obj.has("EmbeddedFiles")) {
           const nameTree = new NameTree(obj.getRaw("EmbeddedFiles"), this.xref);
           for (const [key2, value] of nameTree.getAll()) {
-            const fs13 = new FileSpec(value, this.xref);
+            const fs15 = new FileSpec(value, this.xref);
             if (!attachments) {
               attachments = /* @__PURE__ */ Object.create(null);
             }
-            attachments[stringToPDFString(key2)] = fs13.serializable;
+            attachments[stringToPDFString(key2)] = fs15.serializable;
           }
         }
         return shadow(this, "attachments", attachments);
@@ -50088,10 +50088,10 @@ var init_pdf_worker = __esm({
             case "GoToR":
               const urlDict = action.get("F");
               if (urlDict instanceof Dict) {
-                const fs13 = new FileSpec(urlDict, null, true);
+                const fs15 = new FileSpec(urlDict, null, true);
                 const {
                   rawFilename
-                } = fs13.serializable;
+                } = fs15.serializable;
                 url = rawFilename;
               } else if (typeof urlDict === "string") {
                 url = urlDict;
@@ -50816,12 +50816,12 @@ var init_pdf_worker = __esm({
       get isXFAObjectArray() {
         return false;
       }
-      createNodes(path16) {
+      createNodes(path17) {
         let root = this, node2 = null;
         for (const {
           name,
           index
-        } of path16) {
+        } of path17) {
           for (let i = 0, ii = isFinite(index) ? index : 0; i <= ii; i++) {
             const nsId = root[$namespaceId] === NS_DATASETS ? -1 : root[$namespaceId];
             node2 = new XmlObject(nsId, name);
@@ -60560,10 +60560,10 @@ var init_pdf_worker = __esm({
         });
         data.defaultFieldValue = this._decodeFormValue(defaultFieldValue);
         if (fieldValue === void 0 && annotationGlobals.xfaDatasets) {
-          const path16 = this._title.str;
-          if (path16) {
+          const path17 = this._title.str;
+          if (path17) {
             this._hasValueFromXFA = true;
-            data.fieldValue = fieldValue = annotationGlobals.xfaDatasets.getValue(path16);
+            data.fieldValue = fieldValue = annotationGlobals.xfaDatasets.getValue(path17);
           }
         }
         if (fieldValue === void 0 && data.defaultFieldValue !== null) {
@@ -63526,12 +63526,12 @@ var init_pdf_worker = __esm({
           if (bufferLength < 16) {
             continue;
           }
-          const plain = this._decrypt(buffer, this._key);
+          const plain2 = this._decrypt(buffer, this._key);
           for (let j = 0; j < 16; ++j) {
-            plain[j] ^= iv[j];
+            plain2[j] ^= iv[j];
           }
           iv = buffer;
-          result.push(plain);
+          result.push(plain2);
           buffer = new Uint8Array(16);
           bufferLength = 0;
         }
@@ -64149,11 +64149,11 @@ var init_pdf_worker = __esm({
           this.node = parser.node;
         }
       }
-      getValue(path16) {
-        if (!this.node || !path16) {
+      getValue(path17) {
+        if (!this.node || !path17) {
           return "";
         }
-        const node2 = this.node.searchNode(parseXFAPath(path16), 0);
+        const node2 = this.node.searchNode(parseXFAPath(path17), 0);
         if (!node2) {
           return "";
         }
@@ -67804,8 +67804,8 @@ function wrapReason2(ex) {
   return new UnknownErrorException2(ex.message, ex.toString());
 }
 async function node_utils_fetchData(url) {
-  const fs13 = process.getBuiltinModule("fs");
-  const data = await fs13.promises.readFile(url);
+  const fs15 = process.getBuiltinModule("fs");
+  const data = await fs15.promises.readFile(url);
   return new Uint8Array(data);
 }
 function applyBoundingBox(ctx, bbox) {
@@ -68206,7 +68206,7 @@ function compileType3Glyph(imgData) {
     return null;
   }
   const steps = new Int32Array([0, width1, -1, 0, -width1, 0, 0, 0, 1]);
-  const path16 = new Path2D();
+  const path17 = new Path2D();
   for (i = 0; count && i <= height; i++) {
     let p = i * width1;
     const end = p + width;
@@ -68216,7 +68216,7 @@ function compileType3Glyph(imgData) {
     if (p === end) {
       continue;
     }
-    path16.moveTo(p % width1, i);
+    path17.moveTo(p % width1, i);
     const p0 = p;
     let type = points[p];
     do {
@@ -68232,7 +68232,7 @@ function compileType3Glyph(imgData) {
         type = pp & 51 * type >> 4;
         points[p] &= type >> 2 | type << 2;
       }
-      path16.lineTo(p % width1, p / width1 | 0);
+      path17.lineTo(p % width1, p / width1 | 0);
       if (!points[p]) {
         --count;
       }
@@ -68245,7 +68245,7 @@ function compileType3Glyph(imgData) {
     c.save();
     c.scale(1 / width, -1 / height);
     c.translate(0, -height);
-    c.fill(path16);
+    c.fill(path17);
     c.beginPath();
     c.restore();
   };
@@ -70630,7 +70630,7 @@ var init_pdf = __esm({
           var defineProperty = Object.defineProperty;
           var stringSlice = uncurryThis("".slice);
           var replace = uncurryThis("".replace);
-          var join15 = uncurryThis([].join);
+          var join16 = uncurryThis([].join);
           var CONFIGURABLE_LENGTH = DESCRIPTORS && !fails(function() {
             return defineProperty(function() {
             }, "length", { value: 8 }).length !== 8;
@@ -70657,7 +70657,7 @@ var init_pdf = __esm({
             }
             var state = enforceInternalState(value);
             if (!hasOwn(state, "source")) {
-              state.source = join15(TEMPLATE2, typeof name == "string" ? name : "");
+              state.source = join16(TEMPLATE2, typeof name == "string" ? name : "");
             }
             return value;
           };
@@ -71893,9 +71893,9 @@ var init_pdf = __esm({
               anObject(this);
               aCallable(predicate);
               var record2 = getIteratorDirect(this);
-              var counter3 = 0;
+              var counter4 = 0;
               return !iterate(record2, function(value, stop) {
-                if (!predicate(value, counter3++)) return stop();
+                if (!predicate(value, counter4++)) return stop();
               }, { IS_RECORD: true, INTERRUPTED: true }).stopped;
             }
           });
@@ -72009,9 +72009,9 @@ var init_pdf = __esm({
               anObject(this);
               aCallable(predicate);
               var record2 = getIteratorDirect(this);
-              var counter3 = 0;
+              var counter4 = 0;
               return iterate(record2, function(value, stop) {
-                if (predicate(value, counter3++)) return stop();
+                if (predicate(value, counter4++)) return stop();
               }, { IS_RECORD: true, INTERRUPTED: true }).stopped;
             }
           });
@@ -77832,11 +77832,11 @@ var init_pdf = __esm({
         } catch (ex) {
           warn2(`getPathGenerator - ignoring character: "${ex}".`);
         }
-        const path16 = new Path2D(cmds || "");
+        const path17 = new Path2D(cmds || "");
         if (!this.fontExtraProperties) {
           objs.delete(objId);
         }
-        return this.compiledGlyphs[character] = path16;
+        return this.compiledGlyphs[character] = path17;
       }
     };
     CallbackKind2 = {
@@ -79847,9 +79847,9 @@ var init_pdf = __esm({
           x,
           y,
           fontSize,
-          path: path16
+          path: path17
         } of paths) {
-          newPath.addPath(path16, new DOMMatrix(transform2).preMultiplySelf(invTransf).translate(x, y).scale(fontSize, -fontSize));
+          newPath.addPath(path17, new DOMMatrix(transform2).preMultiplySelf(invTransf).translate(x, y).scale(fontSize, -fontSize));
         }
         ctx.clip(newPath);
         ctx.beginPath();
@@ -79929,9 +79929,9 @@ var init_pdf = __esm({
       nextLine() {
         this.moveText(0, this.current.leading);
       }
-      #getScaledPath(path16, currentTransform, transform2) {
+      #getScaledPath(path17, currentTransform, transform2) {
         const newPath = new Path2D();
-        newPath.addPath(path16, new DOMMatrix(transform2).invertSelf().multiplySelf(currentTransform));
+        newPath.addPath(path17, new DOMMatrix(transform2).invertSelf().multiplySelf(currentTransform));
         return newPath;
       }
       paintChar(character, x, y, patternFillTransform, patternStrokeTransform) {
@@ -79944,9 +79944,9 @@ var init_pdf = __esm({
         const isAddToPathSet = !!(textRenderingMode & TextRenderingMode2.ADD_TO_PATH_FLAG);
         const patternFill = current.patternFill && !font.missingFile;
         const patternStroke = current.patternStroke && !font.missingFile;
-        let path16;
+        let path17;
         if (font.disableFontFace || isAddToPathSet || patternFill || patternStroke) {
-          path16 = font.getPathGenerator(this.commonObjs, character);
+          path17 = font.getPathGenerator(this.commonObjs, character);
         }
         if (font.disableFontFace || patternFill || patternStroke) {
           ctx.save();
@@ -79956,19 +79956,19 @@ var init_pdf = __esm({
             if (patternFillTransform) {
               const currentTransform = ctx.getTransform();
               ctx.setTransform(...patternFillTransform);
-              ctx.fill(this.#getScaledPath(path16, currentTransform, patternFillTransform));
+              ctx.fill(this.#getScaledPath(path17, currentTransform, patternFillTransform));
             } else {
-              ctx.fill(path16);
+              ctx.fill(path17);
             }
           }
           if (fillStrokeMode === TextRenderingMode2.STROKE || fillStrokeMode === TextRenderingMode2.FILL_STROKE) {
             if (patternStrokeTransform) {
               const currentTransform = ctx.getTransform();
               ctx.setTransform(...patternStrokeTransform);
-              ctx.stroke(this.#getScaledPath(path16, currentTransform, patternStrokeTransform));
+              ctx.stroke(this.#getScaledPath(path17, currentTransform, patternStrokeTransform));
             } else {
               ctx.lineWidth /= fontSize;
-              ctx.stroke(path16);
+              ctx.stroke(path17);
             }
           }
           ctx.restore();
@@ -79987,7 +79987,7 @@ var init_pdf = __esm({
             x,
             y,
             fontSize,
-            path: path16
+            path: path17
           });
         }
       }
@@ -82002,10 +82002,10 @@ var init_pdf = __esm({
         this._readableStream = null;
         this._readCapability = Promise.withResolvers();
         this._headersCapability = Promise.withResolvers();
-        const fs13 = process.getBuiltinModule("fs");
-        fs13.promises.lstat(this._url).then((stat7) => {
-          this._contentLength = stat7.size;
-          this._setReadableStream(fs13.createReadStream(this._url));
+        const fs15 = process.getBuiltinModule("fs");
+        fs15.promises.lstat(this._url).then((stat8) => {
+          this._contentLength = stat8.size;
+          this._setReadableStream(fs15.createReadStream(this._url));
           this._headersCapability.resolve();
         }, (error2) => {
           if (error2.code === "ENOENT") {
@@ -82100,8 +82100,8 @@ var init_pdf = __esm({
         this._readCapability = Promise.withResolvers();
         const source = stream.source;
         this._isStreamingSupported = !source.disableStream;
-        const fs13 = process.getBuiltinModule("fs");
-        this._setReadableStream(fs13.createReadStream(this._url, {
+        const fs15 = process.getBuiltinModule("fs");
+        this._setReadableStream(fs15.createReadStream(this._url, {
           start,
           end: end - 1
         }));
@@ -86268,7 +86268,7 @@ var init_pdf = __esm({
         parent,
         rect,
         parentRect,
-        open: open3
+        open: open4
       }) {
         this.#container = container;
         this.#titleObj = titleObj;
@@ -86291,7 +86291,7 @@ var init_pdf = __esm({
           element.container?.addEventListener("keydown", this.#boundKeyDown);
         }
         this.#container.hidden = true;
-        if (open3) {
+        if (open4) {
           this.#toggle();
         }
       }
@@ -92325,13 +92325,13 @@ var init_pdf = __esm({
         const root = this.#createSVG();
         const defs = _DrawLayer._svgFactory.createElement("defs");
         root.append(defs);
-        const path16 = _DrawLayer._svgFactory.createElement("path");
-        defs.append(path16);
+        const path17 = _DrawLayer._svgFactory.createElement("path");
+        defs.append(path17);
         const pathId = `path_p${this.pageIndex}_${id}`;
-        path16.setAttribute("id", pathId);
-        path16.setAttribute("vector-effect", "non-scaling-stroke");
+        path17.setAttribute("id", pathId);
+        path17.setAttribute("vector-effect", "non-scaling-stroke");
         if (isPathUpdatable) {
-          this.#toUpdate.set(id, path16);
+          this.#toUpdate.set(id, path17);
         }
         const clipPathId = hasClip ? this.#createClipPath(defs, pathId) : null;
         const use = _DrawLayer._svgFactory.createElement("use");
@@ -92349,11 +92349,11 @@ var init_pdf = __esm({
         const root = this.#createSVG();
         const defs = _DrawLayer._svgFactory.createElement("defs");
         root.append(defs);
-        const path16 = _DrawLayer._svgFactory.createElement("path");
-        defs.append(path16);
+        const path17 = _DrawLayer._svgFactory.createElement("path");
+        defs.append(path17);
         const pathId = `path_p${this.pageIndex}_${id}`;
-        path16.setAttribute("id", pathId);
-        path16.setAttribute("vector-effect", "non-scaling-stroke");
+        path17.setAttribute("id", pathId);
+        path17.setAttribute("vector-effect", "non-scaling-stroke");
         let maskId;
         if (mustRemoveSelfIntersections) {
           const mask = _DrawLayer._svgFactory.createElement("mask");
@@ -92400,7 +92400,7 @@ var init_pdf = __esm({
           root,
           bbox,
           rootClass,
-          path: path16
+          path: path17
         } = properties;
         const element = typeof elementOrId === "number" ? this.#mapping.get(elementOrId) : elementOrId;
         if (!element) {
@@ -92420,10 +92420,10 @@ var init_pdf = __esm({
             classList.toggle(className, value);
           }
         }
-        if (path16) {
+        if (path17) {
           const defs = element.firstChild;
           const pathElement = defs.firstChild;
-          this.#updateProperties(pathElement, path16);
+          this.#updateProperties(pathElement, path17);
         }
       }
       updateParent(id, layer) {
@@ -92518,7 +92518,7 @@ module.exports = __toCommonJS(extension_exports);
 var vscode8 = __toESM(require("vscode"));
 
 // src/ChatViewProvider.ts
-var path15 = __toESM(require("path"));
+var path16 = __toESM(require("path"));
 var vscode6 = __toESM(require("vscode"));
 
 // src/setupConfig.ts
@@ -92565,6 +92565,8 @@ var DEFAULT_SETUP_CONFIG = {
   compactAtPercent: 70,
   taskMode: "auto",
   imageInput: "auto",
+  browserEnabled: true,
+  browserPath: "",
   anthropicBaseUrl: "",
   anthropicApiKey: "",
   anthropicAuthToken: "",
@@ -92655,6 +92657,8 @@ function readSetupConfigFromFile() {
       compactAtPercent: typeof parsed.compactAtPercent === "number" && parsed.compactAtPercent >= 30 && parsed.compactAtPercent <= 95 ? parsed.compactAtPercent : DEFAULT_SETUP_CONFIG.compactAtPercent,
       taskMode: ["auto", "command", "off"].includes(parsed.taskMode) ? parsed.taskMode : DEFAULT_SETUP_CONFIG.taskMode,
       imageInput: ["auto", "on", "off"].includes(parsed.imageInput) ? parsed.imageInput : DEFAULT_SETUP_CONFIG.imageInput,
+      browserEnabled: typeof parsed.browserEnabled === "boolean" ? parsed.browserEnabled : DEFAULT_SETUP_CONFIG.browserEnabled,
+      browserPath: typeof parsed.browserPath === "string" ? parsed.browserPath.trim() : DEFAULT_SETUP_CONFIG.browserPath,
       // Anthropic fields: setup.json value wins, then the matching env var
       // (same names Claude Code/the Anthropic SDKs use), then empty.
       anthropicBaseUrl: pickString(parsed.anthropicBaseUrl, process.env.ANTHROPIC_BASE_URL).trim().replace(/\/+$/, ""),
@@ -93787,18 +93791,18 @@ async function fileExists(absPath) {
 async function readFile2(relPath, tracker, offset, limit) {
   try {
     const filePath = await resolveSafePathReal(relPath);
-    const stat7 = await fs3.stat(filePath);
-    if (stat7.isDirectory()) {
+    const stat8 = await fs3.stat(filePath);
+    if (stat8.isDirectory()) {
       return { ok: false, output: `Error: "${relPath}" is a directory, not a file. Use list_files instead.` };
     }
-    if (stat7.size > MAX_FILE_BYTES) {
-      return await readLargeFileWindow(filePath, relPath, stat7.size, offset, limit);
+    if (stat8.size > MAX_FILE_BYTES) {
+      return await readLargeFileWindow(filePath, relPath, stat8.size, offset, limit);
     }
     const buf = await fs3.readFile(filePath);
     if (looksBinary(buf)) {
       return {
         ok: false,
-        output: binaryFileMessage(relPath, `${stat7.size} bytes`)
+        output: binaryFileMessage(relPath, `${stat8.size} bytes`)
       };
     }
     await tracker.record(filePath);
@@ -93826,8 +93830,8 @@ async function readFile2(relPath, tracker, offset, limit) {
 async function peekFile(relPath) {
   try {
     const filePath = await resolveSafePathReal(relPath);
-    const stat7 = await fs3.stat(filePath);
-    if (stat7.isDirectory() || stat7.size > MAX_FILE_BYTES) return null;
+    const stat8 = await fs3.stat(filePath);
+    if (stat8.isDirectory() || stat8.size > MAX_FILE_BYTES) return null;
     return await fs3.readFile(filePath, "utf8");
   } catch {
     return null;
@@ -93916,8 +93920,8 @@ async function deleteFile(relPath) {
     if (path4.normalize(filePath) === root) {
       return { ok: false, output: "Error: refusing to delete the project root itself." };
     }
-    const stat7 = await fs3.stat(filePath);
-    if (stat7.isDirectory()) {
+    const stat8 = await fs3.stat(filePath);
+    if (stat8.isDirectory()) {
       await fs3.rm(filePath, { recursive: true, force: true });
     } else {
       await fs3.unlink(filePath);
@@ -94093,8 +94097,8 @@ Error: ${reason}`.trim() });
 }
 
 // src/agentLoop.ts
-var fs8 = __toESM(require("fs/promises"));
-var path9 = __toESM(require("path"));
+var fs10 = __toESM(require("fs/promises"));
+var path10 = __toESM(require("path"));
 
 // src/gitBaseline.ts
 var import_child_process3 = require("child_process");
@@ -95148,10 +95152,10 @@ function mergeDefs(...defs) {
 function cloneDef(schema) {
   return mergeDefs(schema._zod.def);
 }
-function getElementAtPath(obj, path16) {
-  if (!path16)
+function getElementAtPath(obj, path17) {
+  if (!path17)
     return obj;
-  return path16.reduce((acc, key2) => acc?.[key2], obj);
+  return path17.reduce((acc, key2) => acc?.[key2], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -95491,11 +95495,11 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path16, issues) {
+function prefixIssues(path17, issues) {
   return issues.map((iss) => {
     var _a3;
     (_a3 = iss).path ?? (_a3.path = []);
-    iss.path.unshift(path16);
+    iss.path.unshift(path17);
     return iss;
   });
 }
@@ -95941,16 +95945,16 @@ function flattenError(error2, mapper = (issue2) => issue2.message) {
 }
 function formatError(error2, mapper = (issue2) => issue2.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error3, path16 = []) => {
+  const processError = (error3, path17 = []) => {
     for (const issue2 of error3.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path16, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path17, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path16, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path17, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path16, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path17, ...issue2.path]);
       } else {
-        const fullpath = [...path16, ...issue2.path];
+        const fullpath = [...path17, ...issue2.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue2));
         } else {
@@ -96784,9 +96788,9 @@ var asciiTabOrNewline = /[\t\n\r]/g;
 function stripTabAndNewline(value) {
   return value.replace(asciiTabOrNewline, "");
 }
-function urlHostnameOk(url, hostname) {
-  hostname.lastIndex = 0;
-  return hostname.test(url.hostname);
+function urlHostnameOk(url, hostname2) {
+  hostname2.lastIndex = 0;
+  return hostname2.test(url.hostname);
 }
 function urlProtocolOk(url, protocol) {
   protocol.lastIndex = 0;
@@ -97382,9 +97386,9 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
           }`;
     doc.write(`const input = payload.value;`);
     const ids = /* @__PURE__ */ Object.create(null);
-    let counter3 = 0;
+    let counter4 = 0;
     for (const key2 of normalized.allKeys) {
-      ids[key2] = `key_${counter3++}`;
+      ids[key2] = `key_${counter4++}`;
     }
     doc.write(memo2 ? `const newResult = memo.alloc(inst, payload, {}, ctx);` : `const newResult = {};`);
     for (const key2 of normalized.allKeys) {
@@ -106120,10 +106124,10 @@ async function inspectPdf(relPath, opts = {}) {
         output: `Error: ${err.message} To inspect a PDF from elsewhere (e.g. Downloads), ask the user to copy it into the project folder first.`
       };
     }
-    const stat7 = await fs5.stat(filePath).catch(() => void 0);
-    if (!stat7) return { ok: false, output: `Error: ${relPath} does not exist.` };
-    if (stat7.isDirectory()) return { ok: false, output: `Error: "${relPath}" is a directory, not a PDF.` };
-    if (stat7.size > MAX_PDF_BYTES) return { ok: false, output: `Error: ${relPath} is over ${MAX_PDF_BYTES / 1e6} MB.` };
+    const stat8 = await fs5.stat(filePath).catch(() => void 0);
+    if (!stat8) return { ok: false, output: `Error: ${relPath} does not exist.` };
+    if (stat8.isDirectory()) return { ok: false, output: `Error: "${relPath}" is a directory, not a PDF.` };
+    if (stat8.size > MAX_PDF_BYTES) return { ok: false, output: `Error: ${relPath} is over ${MAX_PDF_BYTES / 1e6} MB.` };
     const bytes = await fs5.readFile(filePath);
     if (!bytes.subarray(0, 1024).includes("%PDF-")) return { ok: false, output: `Error: ${relPath} is not a PDF file.` };
     if (opts.region !== void 0 && !validRegion(opts.region)) {
@@ -106208,6 +106212,1095 @@ RENDER page ${im.page} saved=${name} (${im.width} x ${im.height} px, ${RENDER_SC
   }
 }
 
+// src/fileKind.ts
+var fs6 = __toESM(require("fs/promises"));
+var MAX_ATTACH_BYTES = 37e5;
+var MAX_IMAGE_BYTES = 5e7;
+function imageFormat(buf) {
+  if (buf.length >= 8 && buf.readUInt32BE(0) === 2303741511 && buf.readUInt32BE(4) === 218765834) return "png";
+  if (buf.length >= 3 && buf[0] === 255 && buf[1] === 216 && buf[2] === 255) return "jpeg";
+  if (buf.length >= 6 && /^GIF8[79]a$/.test(buf.toString("latin1", 0, 6))) return "gif";
+  if (buf.length >= 12 && buf.toString("latin1", 0, 4) === "RIFF" && buf.toString("latin1", 8, 12) === "WEBP") return "webp";
+  if (buf.length >= 26 && buf.toString("latin1", 0, 2) === "BM") return "bmp";
+  return void 0;
+}
+function kindOf(head) {
+  if (head.subarray(0, 1024).includes("%PDF-")) return "pdf";
+  if (imageFormat(head)) return "image";
+  const n2 = Math.min(head.length, 8e3);
+  for (let i = 0; i < n2; i++) if (head[i] === 0) return "binary";
+  return "text";
+}
+async function readHead2(absPath, bytes) {
+  const handle = await fs6.open(absPath, "r");
+  try {
+    const buf = Buffer.alloc(bytes);
+    const { bytesRead } = await handle.read(buf, 0, bytes, 0);
+    return buf.subarray(0, bytesRead);
+  } finally {
+    await handle.close();
+  }
+}
+async function sniffFile(relPath) {
+  if (!relPath || typeof relPath !== "string") return void 0;
+  try {
+    const abs = await resolveSafePathReal(relPath);
+    const stat8 = await fs6.stat(abs);
+    if (!stat8.isFile()) return void 0;
+    return kindOf(await readHead2(abs, 8e3));
+  } catch {
+    return void 0;
+  }
+}
+function imageSize(buf, format) {
+  try {
+    switch (format) {
+      case "png":
+        return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+      case "gif":
+        return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) };
+      case "bmp":
+        return { width: buf.readInt32LE(18), height: Math.abs(buf.readInt32LE(22)) };
+      case "webp": {
+        const chunk2 = buf.toString("latin1", 12, 16);
+        if (chunk2 === "VP8X") return { width: 1 + buf.readUIntLE(24, 3), height: 1 + buf.readUIntLE(27, 3) };
+        if (chunk2 === "VP8L") {
+          const b = buf.readUInt32LE(21);
+          return { width: 1 + (b & 16383), height: 1 + (b >> 14 & 16383) };
+        }
+        if (chunk2 === "VP8 ") return { width: buf.readUInt16LE(26) & 16383, height: buf.readUInt16LE(28) & 16383 };
+        return void 0;
+      }
+      case "jpeg": {
+        let i = 2;
+        while (i + 9 < buf.length) {
+          if (buf[i] !== 255) return void 0;
+          const marker = buf[i + 1];
+          if (marker >= 192 && marker <= 207 && marker !== 196 && marker !== 200 && marker !== 204) {
+            return { width: buf.readUInt16BE(i + 7), height: buf.readUInt16BE(i + 5) };
+          }
+          i += 2 + buf.readUInt16BE(i + 2);
+        }
+        return void 0;
+      }
+    }
+  } catch {
+    return void 0;
+  }
+}
+async function viewImage(relPath, opts = {}) {
+  try {
+    if (!relPath || typeof relPath !== "string") return { ok: false, output: 'Error: "path" is required.' };
+    const abs = await resolveSafePathReal(relPath);
+    const stat8 = await fs6.stat(abs);
+    if (stat8.isDirectory()) return { ok: false, output: `Error: "${relPath}" is a directory, not an image.` };
+    if (stat8.size > MAX_IMAGE_BYTES) return { ok: false, output: `Error: ${relPath} is over ${MAX_IMAGE_BYTES / 1e6} MB.` };
+    const buf = await fs6.readFile(abs);
+    const format = imageFormat(buf);
+    if (!format) return { ok: false, output: `Error: ${relPath} is not an image file (PNG, JPEG, GIF, WebP or BMP).` };
+    const size2 = imageSize(buf, format);
+    const dims = size2 ? `${size2.width} x ${size2.height} px` : "size unknown";
+    const kb = `${Math.round(stat8.size / 1024)} KB`;
+    let output = `${relPath}: ${format.toUpperCase()} image, ${dims}, ${kb}.`;
+    if (!opts.attachImages) {
+      output += "\n[This model is not set up to take pictures (or the server rejected them), so only the file details are shown. To learn more, analyze it with a script via execute_command, or ask the user what it shows.]";
+      return { ok: true, output };
+    }
+    if (format !== "png" && format !== "jpeg") {
+      output += `
+[${format.toUpperCase()} pictures can't be sent to the model; convert it to PNG with a script via execute_command to see it.]`;
+      return { ok: true, output };
+    }
+    if (stat8.size > MAX_ATTACH_BYTES) {
+      output += `
+[Too large to send to the model (over ${(MAX_ATTACH_BYTES / 1e6).toFixed(1)} MB); make a smaller copy with a script via execute_command to see it.]`;
+      return { ok: true, output };
+    }
+    const image = {
+      mediaType: format === "png" ? "image/png" : "image/jpeg",
+      data: buf.toString("base64"),
+      caption: `${relPath} (${dims})`
+    };
+    output += "\nThe picture is attached.";
+    return { ok: true, output, images: [image] };
+  } catch (err) {
+    return { ok: false, output: `Error: ${err.message}` };
+  }
+}
+
+// src/browser.ts
+var import_child_process4 = require("child_process");
+var fs7 = __toESM(require("fs"));
+var os3 = __toESM(require("os"));
+var path7 = __toESM(require("path"));
+var import_url = require("url");
+var BROWSER_ACTIONS = [
+  "open",
+  "click",
+  "type",
+  "press",
+  "select",
+  "read",
+  "screenshot",
+  "eval",
+  "wait",
+  "console",
+  "back",
+  "reload",
+  "resize",
+  "close"
+];
+var VIEWPORT = { width: 1280, height: 800 };
+var NAV_TIMEOUT_MS = 3e4;
+var SETTLE_MS = 4e3;
+var IDLE_SHUTDOWN_MS = 15 * 6e4;
+var MAX_TEXT_CHARS = 8e3;
+var MAX_EVAL_CHARS = 1e4;
+var MAX_LOG_ENTRIES = 300;
+var MAX_FULL_PAGE_PX = 6e3;
+function browserCandidates() {
+  const env = process.env;
+  if (process.platform === "win32") {
+    const roots = [env["PROGRAMFILES(X86)"], env.PROGRAMFILES, env.LOCALAPPDATA].filter(Boolean);
+    return [
+      ...roots.map((r) => path7.join(r, "Microsoft", "Edge", "Application", "msedge.exe")),
+      ...roots.map((r) => path7.join(r, "Google", "Chrome", "Application", "chrome.exe")),
+      ...roots.map((r) => path7.join(r, "Chromium", "Application", "chrome.exe")),
+      ...roots.map((r) => path7.join(r, "BraveSoftware", "Brave-Browser", "Application", "brave.exe"))
+    ];
+  }
+  if (process.platform === "darwin") {
+    return [
+      "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+      "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+      "/Applications/Chromium.app/Contents/MacOS/Chromium",
+      "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"
+    ];
+  }
+  const dirs = (env.PATH || "/usr/bin:/usr/local/bin").split(":");
+  const names = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "microsoft-edge-stable", "brave-browser"];
+  return [...names.flatMap((n2) => dirs.map((d) => path7.join(d, n2))), "/snap/bin/chromium"];
+}
+function findBrowser(configured) {
+  if (configured && configured.trim()) return fs7.existsSync(configured.trim()) ? configured.trim() : void 0;
+  return browserCandidates().find((p) => {
+    try {
+      return fs7.statSync(p).isFile();
+    } catch {
+      return false;
+    }
+  });
+}
+function isLocalHost(host) {
+  const h = host.replace(/^\[|\]$/g, "").toLowerCase();
+  return h === "localhost" || h.endsWith(".localhost") || h === "::1" || h === "0.0.0.0" || /^127\.\d+\.\d+\.\d+$/.test(h) || h === os3.hostname().toLowerCase();
+}
+function isLocalUrl(url) {
+  try {
+    const u = new URL(url);
+    if (["data:", "blob:", "about:", "file:", "chrome:", "devtools:", "edge:", "chrome-extension:"].includes(u.protocol)) return true;
+    return isLocalHost(u.hostname);
+  } catch {
+    return false;
+  }
+}
+async function normalizeUrl(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return { error: '"url" is required for open.' };
+  if (/^(https?|file|about|data):/i.test(s)) {
+    if (/^file:/i.test(s)) {
+      try {
+        const abs = decodeURIComponent(new URL(s).pathname).replace(/^\/([A-Za-z]:)/, "$1");
+        const real = await resolveSafePathReal(abs);
+        return { url: (0, import_url.pathToFileURL)(real).href };
+      } catch (err) {
+        return { error: `${err.message} Only HTML files inside the project can be opened.` };
+      }
+    }
+    return { url: s };
+  }
+  if (/^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|0\.0\.0\.0)(:\d+)?(\/|$)/i.test(s) || /^[\w.-]+:\d+(\/|$)/.test(s)) {
+    return { url: `http://${s}` };
+  }
+  try {
+    const real = await resolveSafePathReal(s);
+    if (!fs7.statSync(real).isFile()) return { error: `"${s}" is not a file.` };
+    return { url: (0, import_url.pathToFileURL)(real).href };
+  } catch (err) {
+    return { error: `"${s}" is neither a URL nor a file in the project (${err.message}).` };
+  }
+}
+var Cdp = class {
+  constructor(out, input) {
+    this.out = out;
+    this.nextId = 1;
+    this.pending = /* @__PURE__ */ new Map();
+    this.listeners = [];
+    this.buffer = "";
+    this.closed = false;
+    input.setEncoding?.("utf8");
+    input.on("data", (chunk2) => this.onData(String(chunk2)));
+    input.on("close", () => this.close("the browser closed"));
+    input.on("error", () => this.close("the browser pipe failed"));
+  }
+  onData(chunk2) {
+    this.buffer += chunk2;
+    let end;
+    while ((end = this.buffer.indexOf("\0")) >= 0) {
+      const raw = this.buffer.slice(0, end);
+      this.buffer = this.buffer.slice(end + 1);
+      let msg;
+      try {
+        msg = JSON.parse(raw);
+      } catch {
+        continue;
+      }
+      if (typeof msg.id === "number") {
+        const p = this.pending.get(msg.id);
+        if (!p) continue;
+        this.pending.delete(msg.id);
+        clearTimeout(p.timer);
+        if (msg.error) p.reject(new Error(`${p.method}: ${msg.error.message}`));
+        else p.resolve(msg.result ?? {});
+      } else if (msg.method) {
+        for (const l of this.listeners) {
+          try {
+            l(msg.method, msg.params ?? {}, msg.sessionId);
+          } catch (err) {
+            logError("browser: event handler failed", err);
+          }
+        }
+      }
+    }
+  }
+  on(listener) {
+    this.listeners.push(listener);
+  }
+  send(method, params = {}, sessionId, timeoutMs = NAV_TIMEOUT_MS) {
+    if (this.closed) return Promise.reject(new Error("the browser is not running"));
+    const id = this.nextId++;
+    return new Promise((resolve4, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error(`${method} timed out after ${timeoutMs / 1e3}s`));
+      }, timeoutMs);
+      this.pending.set(id, { resolve: resolve4, reject, method, timer });
+      this.out.write(JSON.stringify({ id, method, params, ...sessionId ? { sessionId } : {} }) + "\0");
+    });
+  }
+  close(reason) {
+    if (this.closed) return;
+    this.closed = true;
+    for (const p of this.pending.values()) {
+      clearTimeout(p.timer);
+      p.reject(new Error(reason));
+    }
+    this.pending.clear();
+  }
+};
+var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+var BrowserSession = class {
+  constructor(allowNetwork) {
+    this.allowNetwork = allowNetwork;
+    this.mainFrameId = "";
+    this.profileDir = "";
+    /** Everything the page logged since it was opened. */
+    this.logs = [];
+    /** Index into logs: what the last step already reported. */
+    this.reportedUpTo = 0;
+    this.failedRequests = [];
+    this.reportedFailed = 0;
+    this.blockedHosts = /* @__PURE__ */ new Set();
+    this.reportedBlocked = /* @__PURE__ */ new Set();
+    this.dialogs = [];
+    this.inflight = /* @__PURE__ */ new Map();
+    this.loading = false;
+    this.loadWaiters = [];
+    this.viewport = { ...VIEWPORT };
+  }
+  get alive() {
+    return !this.cdp?.closed && this.proc?.exitCode === null;
+  }
+  async launch(exe) {
+    this.profileDir = fs7.mkdtempSync(path7.join(os3.tmpdir(), "lca-browser-"));
+    const args = [
+      "--headless=new",
+      "--remote-debugging-pipe",
+      `--user-data-dir=${this.profileDir}`,
+      "--no-first-run",
+      "--no-default-browser-check",
+      "--disable-extensions",
+      "--disable-background-networking",
+      "--disable-component-update",
+      "--disable-sync",
+      "--disable-default-apps",
+      "--disable-features=Translate,MediaRouter,OptimizationHints",
+      "--metrics-recording-only",
+      "--mute-audio",
+      "--hide-scrollbars",
+      `--window-size=${VIEWPORT.width},${VIEWPORT.height}`,
+      "about:blank"
+    ];
+    this.proc = (0, import_child_process4.spawn)(exe, args, { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"], windowsHide: true });
+    let stderr = "";
+    this.proc.stderr?.on("data", (d) => stderr = (stderr + String(d)).slice(-4e3));
+    const exited = new Promise((_, reject) => {
+      this.proc.once("error", (err) => reject(new Error(`could not start ${exe}: ${err.message}`)));
+      this.proc.once("exit", (code) => {
+        this.cdp?.close("the browser exited");
+        reject(new Error(`the browser exited (code ${code}) before it was ready. ${stderr.trim().slice(-600)}`));
+      });
+    });
+    exited.catch(() => void 0);
+    const toBrowser = this.proc.stdio[3];
+    const fromBrowser = this.proc.stdio[4];
+    this.cdp = new Cdp(toBrowser, fromBrowser);
+    this.cdp.on((m, p, s) => this.onEvent(m, p, s));
+    const ready = (async () => {
+      const { targetInfos } = await this.cdp.send("Target.getTargets", {}, void 0, 2e4);
+      let target = targetInfos.find((t) => t.type === "page");
+      const targetId = target ? target.targetId : (await this.cdp.send("Target.createTarget", { url: "about:blank" })).targetId;
+      const { sessionId } = await this.cdp.send("Target.attachToTarget", { targetId, flatten: true });
+      this.sessionId = sessionId;
+      await Promise.all([
+        this.send("Page.enable"),
+        this.send("Runtime.enable"),
+        this.send("Network.enable"),
+        this.send("Log.enable")
+      ]);
+      if (!this.allowNetwork) await this.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
+      await this.setViewport(VIEWPORT.width, VIEWPORT.height);
+      const { frameTree } = await this.send("Page.getFrameTree");
+      this.mainFrameId = frameTree.frame.id;
+    })();
+    await Promise.race([ready, exited]);
+    log(`browser: started ${exe}`);
+  }
+  send(method, params = {}, timeoutMs) {
+    return this.cdp.send(method, params, this.sessionId, timeoutMs);
+  }
+  addLog(level, text) {
+    this.logs.push({ level, text: text.slice(0, 2e3) });
+    if (this.logs.length > MAX_LOG_ENTRIES) {
+      const drop = this.logs.length - MAX_LOG_ENTRIES;
+      this.logs.splice(0, drop);
+      this.reportedUpTo = Math.max(0, this.reportedUpTo - drop);
+    }
+  }
+  onEvent(method, p, sessionId) {
+    if (sessionId && sessionId !== this.sessionId) return;
+    switch (method) {
+      case "Runtime.consoleAPICalled": {
+        const text = (p.args || []).map((a) => a.value !== void 0 ? typeof a.value === "string" ? a.value : JSON.stringify(a.value) : a.description ?? a.unserializableValue ?? a.type).join(" ");
+        const where = p.stackTrace?.callFrames?.[0];
+        const level = p.type === "error" || p.type === "assert" ? "error" : p.type === "warning" ? "warning" : p.type === "debug" ? "debug" : p.type === "info" ? "info" : "log";
+        this.addLog(level, `console.${p.type === "warning" ? "warn" : p.type}: ${text}${where?.url ? ` (${shortUrl(where.url)}:${where.lineNumber + 1})` : ""}`);
+        break;
+      }
+      case "Runtime.exceptionThrown": {
+        const d = p.exceptionDetails || {};
+        const text = d.exception?.description || d.text || "Uncaught exception";
+        this.addLog("error", `Uncaught: ${text.split("\n").slice(0, 6).join("\n")}${d.url ? ` (${shortUrl(d.url)}:${(d.lineNumber ?? 0) + 1})` : ""}`);
+        break;
+      }
+      case "Log.entryAdded": {
+        const e = p.entry || {};
+        if (e.source === "network" && /ERR_BLOCKED_BY_CLIENT/.test(e.text || "")) break;
+        if (/\/favicon\.ico(\?|$)/.test(e.url || "")) break;
+        const level = e.level === "error" ? "error" : e.level === "warning" ? "warning" : "info";
+        this.addLog(level, `${e.source || "browser"}: ${e.text}${e.url ? ` (${shortUrl(e.url)})` : ""}`);
+        break;
+      }
+      case "Network.requestWillBeSent":
+        this.inflight.set(p.requestId, `${p.request?.method || "GET"} ${p.request?.url || ""}`);
+        break;
+      case "Network.responseReceived": {
+        const status = p.response?.status;
+        if (p.type === "Document" && p.frameId === this.mainFrameId) this.lastDocStatus = status;
+        if (status >= 400 && !/\/favicon\.ico(\?|$)/.test(p.response?.url || "")) {
+          const req = this.inflight.get(p.requestId) || p.response?.url;
+          this.failedRequests.push(`HTTP ${status} ${shortUrl(req)}`);
+        }
+        break;
+      }
+      case "Network.loadingFinished":
+        this.inflight.delete(p.requestId);
+        break;
+      case "Network.loadingFailed": {
+        const req = this.inflight.get(p.requestId);
+        this.inflight.delete(p.requestId);
+        if (p.blockedReason || /ERR_BLOCKED_BY_CLIENT|ERR_ABORTED/.test(p.errorText || "") || p.canceled) break;
+        if (req) this.failedRequests.push(`${shortUrl(req)} failed: ${p.errorText}`);
+        break;
+      }
+      case "Fetch.requestPaused": {
+        const url = p.request?.url || "";
+        if (isLocalUrl(url)) {
+          this.send("Fetch.continueRequest", { requestId: p.requestId }).catch(() => void 0);
+        } else {
+          try {
+            this.blockedHosts.add(new URL(url).host);
+          } catch {
+            this.blockedHosts.add(url.slice(0, 80));
+          }
+          this.send("Fetch.failRequest", { requestId: p.requestId, errorReason: "BlockedByClient" }).catch(() => void 0);
+        }
+        break;
+      }
+      case "Page.javascriptDialogOpening":
+        this.dialogs.push(`${p.type} dialog: "${String(p.message).slice(0, 300)}" (answered OK)`);
+        this.send("Page.handleJavaScriptDialog", { accept: true, promptText: p.defaultPrompt || "" }).catch(() => void 0);
+        break;
+      case "Page.frameStartedLoading":
+        if (p.frameId === this.mainFrameId) this.loading = true;
+        break;
+      case "Page.loadEventFired":
+        this.loading = false;
+        for (const w of this.loadWaiters.splice(0)) w();
+        break;
+      case "Inspector.targetCrashed":
+        this.addLog("error", "The page crashed.");
+        break;
+    }
+  }
+  waitForLoad(timeoutMs) {
+    if (!this.loading) return Promise.resolve(true);
+    return new Promise((resolve4) => {
+      const timer = setTimeout(() => resolve4(false), timeoutMs);
+      this.loadWaiters.push(() => {
+        clearTimeout(timer);
+        resolve4(true);
+      });
+    });
+  }
+  /** Lets the page finish what a step started: a navigation, then its requests, up to a few seconds. */
+  async settle(maxMs = SETTLE_MS) {
+    await sleep(150);
+    if (this.loading) await this.waitForLoad(NAV_TIMEOUT_MS);
+    const until = Date.now() + maxMs;
+    let quietSince = this.inflight.size ? 0 : Date.now();
+    while (Date.now() < until) {
+      if (this.inflight.size === 0) {
+        if (!quietSince) quietSince = Date.now();
+        if (Date.now() - quietSince >= 400) break;
+      } else quietSince = 0;
+      await sleep(100);
+    }
+  }
+  async setViewport(width, height) {
+    this.viewport = { width, height };
+    await this.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 768 });
+  }
+  async evaluate(expression, timeoutMs = 15e3) {
+    const r = await this.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true, userGesture: true }, timeoutMs);
+    if (r.exceptionDetails) {
+      const d = r.exceptionDetails;
+      throw new Error(d.exception?.description || d.text || "the script threw an error");
+    }
+    return r.result?.value;
+  }
+  async screenshot(fullPage) {
+    let clip2;
+    if (fullPage) {
+      const m = await this.send("Page.getLayoutMetrics");
+      const size2 = m.cssContentSize || m.contentSize;
+      clip2 = { x: 0, y: 0, width: Math.ceil(size2.width), height: Math.min(Math.ceil(size2.height), MAX_FULL_PAGE_PX), scale: 1 };
+    }
+    const format = fullPage ? "jpeg" : "png";
+    const r = await this.send("Page.captureScreenshot", { format, ...format === "jpeg" ? { quality: 80 } : {}, ...clip2 ? { clip: clip2, captureBeyondViewport: true } : {} });
+    const w = clip2 ? clip2.width : this.viewport.width;
+    const h = clip2 ? clip2.height : this.viewport.height;
+    return { mediaType: format === "png" ? "image/png" : "image/jpeg", data: r.data, caption: `browser screenshot${fullPage ? " (full page)" : ""} (${w} x ${h} px)` };
+  }
+  /** Console errors, failed and blocked requests and dialogs since the last step, as lines. */
+  newEvents() {
+    const out = [];
+    const fresh = this.logs.slice(this.reportedUpTo);
+    this.reportedUpTo = this.logs.length;
+    const important = fresh.filter((e) => e.level === "error" || e.level === "warning");
+    const others = fresh.length - important.length;
+    if (important.length) {
+      out.push(`Console errors/warnings (${important.length}):`);
+      for (const e of important.slice(-20)) out.push(`  [${e.level}] ${e.text}`);
+    }
+    if (others) out.push(`(${others} other console message${others === 1 ? "" : "s"}; action "console" shows them.)`);
+    const failed = this.failedRequests.slice(this.reportedFailed);
+    this.reportedFailed = this.failedRequests.length;
+    if (failed.length) {
+      out.push(`Failed requests (${failed.length}):`);
+      for (const f of failed.slice(-15)) out.push(`  ${f}`);
+    }
+    const blocked = [...this.blockedHosts].filter((h) => !this.reportedBlocked.has(h));
+    blocked.forEach((h) => this.reportedBlocked.add(h));
+    if (blocked.length) {
+      out.push(
+        `Blocked requests to the internet (no internet for pages unless "allowNetworkCommands" is on): ${blocked.slice(0, 10).join(", ")}. If the app needs these (a CDN script, web font, external API), that part will not work here - say so rather than "fixing" it.`
+      );
+    }
+    if (this.dialogs.length) out.push(...this.dialogs.splice(0));
+    return out;
+  }
+  async close() {
+    try {
+      await this.cdp.send("Browser.close", {}, void 0, 3e3);
+    } catch {
+    }
+    this.cdp?.close("closed");
+    if (this.proc && this.proc.exitCode === null) this.proc.kill();
+    const dir = this.profileDir;
+    setTimeout(() => fs7.rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }, () => void 0), 1e3);
+  }
+};
+function shortUrl(u) {
+  return u.length > 160 ? u.slice(0, 157) + "..." : u;
+}
+var FIND_JS = `(function (selector, text, index) {
+  const visible = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  const label = (el) => (el.innerText || el.value || el.getAttribute('aria-label') || el.getAttribute('placeholder') ||
+    el.getAttribute('title') || el.getAttribute('alt') || '').replace(/\\s+/g, ' ').trim();
+  let els = [];
+  if (selector) {
+    try { els = Array.from(document.querySelectorAll(selector)); } catch (e) { return { error: 'bad CSS selector: ' + e.message }; }
+  } else if (text) {
+    const want = String(text).replace(/\\s+/g, ' ').trim().toLowerCase();
+    const pool = Array.from(document.querySelectorAll('a,button,input,select,textarea,label,summary,[role],[onclick],[tabindex],[contenteditable=true],li,td,th,span,div,p,h1,h2,h3,h4,h5,h6'));
+    const byLabel = (el) => {
+      if (el.tagName === 'LABEL' && el.control) return el.control;
+      return el;
+    };
+    const exact = pool.filter((el) => label(el).toLowerCase() === want && visible(el));
+    const fuzzy = pool.filter((el) => label(el).toLowerCase().includes(want) && visible(el));
+    // Prefer the innermost match, and real controls over containers.
+    const pick = (list) => list.filter((el) => !list.some((o) => o !== el && el.contains(o)));
+    els = (exact.length ? pick(exact) : pick(fuzzy)).map(byLabel);
+    const fields = Array.from(document.querySelectorAll('input,textarea,select')).filter((el) =>
+      visible(el) && ((el.getAttribute('placeholder') || '').toLowerCase().includes(want) || (el.getAttribute('aria-label') || '').toLowerCase().includes(want) || (el.name || '').toLowerCase() === want));
+    if (!els.length) els = fields;
+  }
+  const shown = els.filter(visible);
+  const list = shown.length ? shown : els;
+  if (!list.length) return { error: selector ? 'no element matches ' + selector : 'no visible element shows the text "' + text + '"' };
+  const el = list[Math.min(index || 0, list.length - 1)];
+  el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+  const r = el.getBoundingClientRect();
+  const desc = '<' + el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + '> "' + label(el).slice(0, 80) + '"';
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, desc, count: list.length, hidden: !shown.length,
+    disabled: !!el.disabled };
+})`;
+var SNAPSHOT_JS = `(function (maxText) {
+  const visible = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  const esc = (s) => (window.CSS && CSS.escape ? CSS.escape(s) : s.replace(/[^\\w-]/g, '\\\\$&'));
+  const selectorFor = (el) => {
+    if (el.id && document.querySelectorAll('#' + esc(el.id)).length === 1) return '#' + esc(el.id);
+    for (const a of ['data-testid', 'data-test', 'name', 'aria-label', 'placeholder']) {
+      const v = el.getAttribute(a);
+      if (v) { const s = el.tagName.toLowerCase() + '[' + a + '="' + v.replace(/"/g, '\\\\"') + '"]';
+        try { if (document.querySelectorAll(s).length === 1) return s; } catch (e) {} }
+    }
+    const parts = [];
+    for (let e = el; e && e.nodeType === 1 && e !== document.body; e = e.parentElement) {
+      let part = e.tagName.toLowerCase();
+      if (e.id) { parts.unshift('#' + esc(e.id)); break; }
+      const sib = e.parentElement ? Array.from(e.parentElement.children).filter((c) => c.tagName === e.tagName) : [];
+      if (sib.length > 1) part += ':nth-of-type(' + (sib.indexOf(e) + 1) + ')';
+      parts.unshift(part);
+    }
+    return parts.join(' > ');
+  };
+  const controls = Array.from(document.querySelectorAll('a[href],button,input,select,textarea,[role=button],[role=link],[role=tab],[role=checkbox],[role=menuitem],[contenteditable=true],summary'))
+    .filter(visible).slice(0, 80).map((el) => {
+      const tag = el.tagName.toLowerCase();
+      const type = el.getAttribute('type');
+      const text = (el.innerText || el.getAttribute('aria-label') || el.getAttribute('title') || '').replace(/\\s+/g, ' ').trim().slice(0, 60);
+      const extra = [];
+      if (type) extra.push('type=' + type);
+      if (el.placeholder) extra.push('placeholder="' + el.placeholder.slice(0, 40) + '"');
+      if ('value' in el && el.value && tag !== 'button') extra.push('value="' + String(el.value).slice(0, 40) + '"');
+      if (el.checked) extra.push('checked');
+      if (el.disabled) extra.push('disabled');
+      if (tag === 'a') extra.push('href=' + (el.getAttribute('href') || '').slice(0, 60));
+      return tag + (text ? ' "' + text + '"' : '') + (extra.length ? ' [' + extra.join(', ') + ']' : '') + '  ->  ' + selectorFor(el);
+    });
+  const text = (document.body ? document.body.innerText : '').replace(/\\n{3,}/g, '\\n\\n').trim();
+  return { title: document.title, url: location.href, text: text.slice(0, maxText), textLength: text.length, controls };
+})`;
+var KEYS = {
+  enter: { code: "Enter", key: "Enter", vk: 13, text: "\r" },
+  tab: { code: "Tab", key: "Tab", vk: 9 },
+  escape: { code: "Escape", key: "Escape", vk: 27 },
+  esc: { code: "Escape", key: "Escape", vk: 27 },
+  backspace: { code: "Backspace", key: "Backspace", vk: 8 },
+  delete: { code: "Delete", key: "Delete", vk: 46 },
+  space: { code: "Space", key: " ", vk: 32, text: " " },
+  arrowup: { code: "ArrowUp", key: "ArrowUp", vk: 38 },
+  arrowdown: { code: "ArrowDown", key: "ArrowDown", vk: 40 },
+  arrowleft: { code: "ArrowLeft", key: "ArrowLeft", vk: 37 },
+  arrowright: { code: "ArrowRight", key: "ArrowRight", vk: 39 },
+  home: { code: "Home", key: "Home", vk: 36 },
+  end: { code: "End", key: "End", vk: 35 },
+  pageup: { code: "PageUp", key: "PageUp", vk: 33 },
+  pagedown: { code: "PageDown", key: "PageDown", vk: 34 }
+};
+var session;
+var idleTimer;
+async function shutdownBrowser() {
+  if (idleTimer) clearTimeout(idleTimer);
+  idleTimer = void 0;
+  const s = session;
+  session = void 0;
+  if (s) await s.close();
+}
+async function getSession(opts) {
+  if (session && session.alive) return { s: session };
+  if (session) await shutdownBrowser();
+  const exe = findBrowser(opts.browserPath);
+  if (!exe) {
+    return {
+      error: opts.browserPath ? `the browser set in "browserPath" (${opts.browserPath}) does not exist.` : 'no Edge, Chrome or Chromium was found on this machine. Install one, or set "browserPath" in ~/.lca/setup.json to its program file.'
+    };
+  }
+  const s = new BrowserSession(opts.allowNetwork);
+  try {
+    await s.launch(exe);
+  } catch (err) {
+    await s.close();
+    return { error: `the browser did not start: ${err.message}` };
+  }
+  session = s;
+  return { s };
+}
+function touch() {
+  if (idleTimer) clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => void shutdownBrowser(), IDLE_SHUTDOWN_MS);
+  idleTimer.unref?.();
+}
+async function clickAt(s, x, y) {
+  await s.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+  await s.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 });
+  await s.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 });
+}
+async function pressKey(s, name) {
+  const parts = String(name).split("+").map((p) => p.trim());
+  const keyName = parts.pop() || "";
+  let modifiers = 0;
+  for (const m of parts.map((p) => p.toLowerCase())) {
+    if (m === "alt") modifiers |= 1;
+    else if (m === "ctrl" || m === "control") modifiers |= 2;
+    else if (m === "meta" || m === "cmd") modifiers |= 4;
+    else if (m === "shift") modifiers |= 8;
+    else return `unknown modifier "${m}"`;
+  }
+  const k = KEYS[keyName.toLowerCase()];
+  let def;
+  if (k) def = k;
+  else if (keyName.length === 1) {
+    const up = keyName.toUpperCase();
+    def = { key: keyName, code: /[a-z]/i.test(keyName) ? `Key${up}` : /\d/.test(keyName) ? `Digit${keyName}` : "", vk: up.charCodeAt(0), text: keyName };
+  } else return `unknown key "${keyName}". Use Enter, Tab, Escape, Backspace, Delete, Space, ArrowUp/Down/Left/Right, Home, End, PageUp, PageDown, a single character, or a combination like Ctrl+A.`;
+  const text = modifiers & ~8 ? void 0 : def.text;
+  await s.send("Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", key: def.key, code: def.code, windowsVirtualKeyCode: def.vk, modifiers, ...text ? { text } : {} });
+  await s.send("Input.dispatchKeyEvent", { type: "keyUp", key: def.key, code: def.code, windowsVirtualKeyCode: def.vk, modifiers });
+  return void 0;
+}
+async function locate(s, args) {
+  if (typeof args?.x === "number" && typeof args?.y === "number" && !args.selector && !args.text) {
+    return { x: args.x, y: args.y, desc: `point (${args.x}, ${args.y})` };
+  }
+  if (!args?.selector && !args?.text) return { error: 'give "selector" (CSS) or "text" (what the element shows), or x and y.' };
+  const r = await s.evaluate(`${FIND_JS}(${JSON.stringify(args.selector || "")}, ${JSON.stringify(args.text || "")}, ${Number(args.index) || 0})`);
+  if (!r || r.error) return { error: r?.error || "element not found" };
+  const notes = [];
+  if (r.count > 1) notes.push(`${r.count} elements matched; used #${Math.min(Number(args.index) || 0, r.count - 1)} (pass "index" for another)`);
+  if (r.hidden) notes.push("the element is not visible");
+  if (r.disabled) notes.push("the element is disabled");
+  return { x: r.x, y: r.y, desc: r.desc, note: notes.join("; ") || void 0 };
+}
+var ACTION_ALIASES = {
+  launch: "open",
+  navigate: "open",
+  goto: "open",
+  go: "open",
+  visit: "open",
+  load: "open",
+  fill: "type",
+  input: "type",
+  type_text: "type",
+  key: "press",
+  keypress: "press",
+  snapshot: "read",
+  get_text: "read",
+  text: "read",
+  content: "read",
+  evaluate: "eval",
+  javascript: "eval",
+  js: "eval",
+  execute: "eval",
+  logs: "console",
+  refresh: "reload",
+  set_viewport: "resize",
+  quit: "close"
+};
+async function runBrowser(args, opts) {
+  const rawAction = String(args?.action || "").toLowerCase();
+  const action = ACTION_ALIASES[rawAction] ?? rawAction;
+  if (!BROWSER_ACTIONS.includes(action)) {
+    return { ok: false, output: `Error: "action" must be one of: ${BROWSER_ACTIONS.join(", ")}.` };
+  }
+  if (action === "close") {
+    const was = !!session;
+    await shutdownBrowser();
+    return { ok: true, output: was ? "Browser closed." : "The browser was not open." };
+  }
+  let url;
+  if (action === "open") {
+    const n2 = await normalizeUrl(args?.url);
+    if (n2.error) return { ok: false, output: `Error: ${n2.error}` };
+    url = n2.url;
+    if (!opts.allowNetwork && !isLocalUrl(url)) {
+      return {
+        ok: false,
+        output: `Error: ${url} is not on this machine. The browser opens only local pages (http://localhost:PORT, 127.0.0.1, or an HTML file in the project); set "allowNetworkCommands": true to allow others.`
+      };
+    }
+  } else if (!session?.alive) {
+    return { ok: false, output: 'Error: the browser is not open. Start with action "open" and a url.' };
+  }
+  const { s, error: error2 } = await getSession(opts);
+  if (!s) return { ok: false, output: `Error: ${error2}` };
+  touch();
+  const lines = [];
+  let shoot = args?.screenshot !== false && opts.attachImages;
+  let pageText = !opts.attachImages;
+  let ok = true;
+  try {
+    switch (action) {
+      case "open": {
+        s.lastDocStatus = void 0;
+        s.loading = true;
+        const nav = await s.send("Page.navigate", { url });
+        if (nav.errorText) {
+          s.loading = false;
+          const refused = /CONNECTION_REFUSED|ADDRESS_UNREACHABLE|EMPTY_RESPONSE/.test(nav.errorText);
+          return {
+            ok: false,
+            output: `Error: could not open ${url}: ${nav.errorText}.` + (refused ? " Nothing is answering there - start the dev server first (execute_command with background: true), and check the port it prints." : "")
+          };
+        }
+        if (!await s.waitForLoad(Number(args?.timeout_ms) || NAV_TIMEOUT_MS)) lines.push("(The page did not finish loading in time; showing it as it is.)");
+        await s.settle();
+        if (s.lastDocStatus && s.lastDocStatus >= 400) {
+          lines.push(`The server answered HTTP ${s.lastDocStatus} for the page.`);
+          ok = false;
+        }
+        pageText = true;
+        break;
+      }
+      case "click": {
+        const at = await locate(s, args);
+        if ("error" in at) return { ok: false, output: `Error: ${at.error}` + eventsSuffix(s) };
+        await clickAt(s, at.x, at.y);
+        await s.settle();
+        lines.push(`Clicked ${at.desc}.${at.note ? ` Note: ${at.note}.` : ""}`);
+        break;
+      }
+      case "type": {
+        if (typeof args?.value !== "string" && typeof args?.text !== "string") return { ok: false, output: 'Error: "value" (the text to type) is required.' };
+        const value = typeof args?.value === "string" ? args.value : args.text;
+        const target = typeof args?.value === "string" ? args : { ...args, text: void 0 };
+        let desc = "the focused element";
+        if (target.selector || target.text || typeof target.x === "number" && typeof target.y === "number") {
+          const at = await locate(s, target);
+          if ("error" in at) return { ok: false, output: `Error: ${at.error}` + eventsSuffix(s) };
+          await clickAt(s, at.x, at.y);
+          desc = at.desc;
+        }
+        if (args?.clear !== false) {
+          await s.evaluate(`(function(){const el=document.activeElement; if(!el) return;
+            if ('value' in el && (el.tagName==='INPUT'||el.tagName==='TEXTAREA')) {
+              const proto = el.tagName==='INPUT' ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
+              Object.getOwnPropertyDescriptor(proto,'value').set.call(el,''); el.dispatchEvent(new Event('input',{bubbles:true}));
+            } else if (el.isContentEditable) { document.execCommand('selectAll'); document.execCommand('delete'); } })()`);
+        }
+        await s.send("Input.insertText", { text: value });
+        if (args?.submit) await pressKey(s, "Enter");
+        await s.settle();
+        lines.push(`Typed ${JSON.stringify(value.length > 80 ? value.slice(0, 77) + "..." : value)} into ${desc}${args?.submit ? " and pressed Enter" : ""}.`);
+        break;
+      }
+      case "press": {
+        const err = await pressKey(s, args?.key || args?.value || "");
+        if (err) return { ok: false, output: `Error: ${err}` };
+        await s.settle();
+        lines.push(`Pressed ${args?.key || args?.value}.`);
+        break;
+      }
+      case "select": {
+        if (!args?.selector) return { ok: false, output: 'Error: "selector" (the <select>) and "value" (option value or text) are required.' };
+        const r = await s.evaluate(`(function(sel, want){const el=document.querySelector(sel); if(!el) return 'no element matches '+sel;
+          if(el.tagName!=='SELECT') return sel+' is a <'+el.tagName.toLowerCase()+'>, not a <select>';
+          const opt=Array.from(el.options).find(o=>o.value===want)||Array.from(el.options).find(o=>o.text.trim()===want)||Array.from(el.options).find(o=>o.text.toLowerCase().includes(String(want).toLowerCase()));
+          if(!opt) return 'no option "'+want+'"; options: '+Array.from(el.options).map(o=>o.text.trim()).slice(0,30).join(' | ');
+          el.value=opt.value; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); return 'ok:'+opt.text.trim();})(${JSON.stringify(args.selector)}, ${JSON.stringify(String(args?.value ?? ""))})`);
+        if (typeof r !== "string" || !r.startsWith("ok:")) return { ok: false, output: `Error: ${r}` };
+        await s.settle();
+        lines.push(`Selected "${r.slice(3)}" in ${args.selector}.`);
+        break;
+      }
+      case "read":
+        pageText = true;
+        shoot = false;
+        break;
+      case "screenshot": {
+        if (!opts.attachImages) {
+          lines.push("(This model is not set up to take pictures, so the page is described as text instead.)");
+          pageText = true;
+        }
+        break;
+      }
+      case "eval": {
+        if (!args?.script || typeof args.script !== "string") return { ok: false, output: 'Error: "script" (a JavaScript expression) is required.' };
+        let value;
+        try {
+          value = await s.evaluate(args.script, Number(args?.timeout_ms) || 15e3);
+        } catch (err) {
+          return { ok: false, output: `Error: the script threw: ${String(err.message).slice(0, 2e3)}` + eventsSuffix(s) };
+        }
+        await s.settle(1500);
+        let text = value === void 0 ? "undefined" : typeof value === "string" ? value : JSON.stringify(value, null, 2);
+        if (text.length > MAX_EVAL_CHARS) text = text.slice(0, MAX_EVAL_CHARS) + `
+\u2026[${text.length - MAX_EVAL_CHARS} more characters]`;
+        lines.push(`Result:
+${text}`);
+        shoot = shoot && args?.screenshot === true;
+        break;
+      }
+      case "wait": {
+        const timeout = Math.min(Number(args?.timeout_ms) || 1e4, 6e4);
+        if (!args?.text && !args?.selector) {
+          await sleep(Math.min(Number(args?.timeout_ms) || 1e3, 3e4));
+          await s.settle();
+          lines.push("Waited.");
+          break;
+        }
+        const until = Date.now() + timeout;
+        const check = args.selector ? `!!document.querySelector(${JSON.stringify(args.selector)})` : `(document.body ? document.body.innerText : '').toLowerCase().includes(${JSON.stringify(String(args.text).toLowerCase())})`;
+        let found = false;
+        while (Date.now() < until) {
+          if (await s.evaluate(check).catch(() => false)) {
+            found = true;
+            break;
+          }
+          await sleep(200);
+        }
+        lines.push(found ? `Found ${args.selector ? args.selector : `"${args.text}"`}.` : `Not found after ${timeout / 1e3}s: ${args.selector ? args.selector : `"${args.text}"`}.`);
+        ok = found;
+        break;
+      }
+      case "console": {
+        const level = String(args?.value || "").toLowerCase();
+        const entries = s.logs.filter((e) => !level || e.level === level).slice(-100);
+        lines.push(entries.length ? `Console (${entries.length} of ${s.logs.length} kept):
+` + entries.map((e) => `  [${e.level}] ${e.text}`).join("\n") : "The console is empty.");
+        if (s.failedRequests.length) lines.push(`Failed requests:
+` + s.failedRequests.slice(-30).map((f) => `  ${f}`).join("\n"));
+        s.reportedUpTo = s.logs.length;
+        s.reportedFailed = s.failedRequests.length;
+        shoot = false;
+        break;
+      }
+      case "back":
+        await s.evaluate("history.back()");
+        await s.settle();
+        lines.push("Went back.");
+        break;
+      case "reload":
+        s.loading = true;
+        await s.send("Page.reload", { ignoreCache: true });
+        await s.waitForLoad(NAV_TIMEOUT_MS);
+        await s.settle();
+        lines.push("Reloaded.");
+        break;
+      case "resize": {
+        const w = Math.round(Number(args?.width)), h = Math.round(Number(args?.height));
+        if (!(w >= 200 && w <= 4e3 && h >= 200 && h <= 4e3)) return { ok: false, output: 'Error: "width" and "height" must be 200-4000 pixels.' };
+        await s.setViewport(w, h);
+        await s.settle(1e3);
+        lines.push(`Viewport is now ${w} x ${h}${w < 768 ? " (mobile)" : ""}.`);
+        break;
+      }
+    }
+    const snap = await s.evaluate(`${SNAPSHOT_JS}(${pageText ? MAX_TEXT_CHARS : 0})`).catch(() => void 0);
+    const head = [];
+    if (snap) head.push(`Page: ${snap.url}${snap.title ? `  (title "${snap.title}")` : ""}`);
+    const body = [...head, ...lines, ...s.newEvents()];
+    if (snap && pageText) {
+      body.push(`Visible text${snap.textLength > MAX_TEXT_CHARS ? ` (first ${MAX_TEXT_CHARS} of ${snap.textLength} characters)` : ""}:
+${snap.text || "(none)"}`);
+      if (snap.controls?.length) body.push(`Controls (text -> selector to use):
+` + snap.controls.map((c) => `  ${c}`).join("\n"));
+    }
+    let images;
+    if (shoot) {
+      try {
+        images = [await s.screenshot(!!args?.full_page)];
+        body.push("A screenshot of the page is attached.");
+      } catch (err) {
+        body.push(`(No screenshot: ${err.message})`);
+      }
+    }
+    return { ok, output: body.join("\n"), ...images ? { images } : {} };
+  } catch (err) {
+    if (!s.alive) await shutdownBrowser();
+    return { ok: false, output: `Error: ${err?.message || String(err)}` + (s.alive ? eventsSuffix(s) : ' The browser was closed; "open" starts it again.') };
+  }
+}
+function eventsSuffix(s) {
+  const ev = s.newEvents();
+  return ev.length ? "\n" + ev.join("\n") : "";
+}
+
+// src/backgroundProcs.ts
+var import_child_process5 = require("child_process");
+var MAX_KEPT_OUTPUT = 2e5;
+var MAX_SHOWN = 12e3;
+var DEFAULT_WAIT_MS = 15e3;
+var MAX_WAIT_MS = 12e4;
+var procs = /* @__PURE__ */ new Map();
+var counter = 0;
+var URL_RE = /\bhttps?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\]|[\w.-]+):\d+[^\s'"`)\]]*/i;
+function plain(s) {
+  return s.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "");
+}
+function clipShown(text) {
+  const t = clipLongLines(text.trim());
+  return t.length > MAX_SHOWN ? `\u2026[${t.length - MAX_SHOWN} earlier characters not shown]\u2026
+` + t.slice(-MAX_SHOWN) : t;
+}
+function describe2(p) {
+  const state = p.exitCode === void 0 ? "running" : `exited (code ${p.exitCode})`;
+  return `${p.id}: ${state}, pid ${p.proc.pid ?? "?"}, "${p.command}"${p.url ? `, ${p.url}` : ""}`;
+}
+function startBackground(command, waitMs) {
+  const root = getWorkspaceRoot();
+  const { shellPath } = detectShell();
+  const id = `bg${++counter}`;
+  let proc;
+  try {
+    proc = (0, import_child_process5.spawn)(command, {
+      cwd: root,
+      env: { ...commandEnv(root), FORCE_COLOR: "0", NO_COLOR: "1", BROWSER: "none", CI: process.env.CI ?? "" },
+      shell: shellPath ?? true,
+      windowsHide: true,
+      detached: process.platform !== "win32",
+      stdio: ["ignore", "pipe", "pipe"]
+    });
+  } catch (err) {
+    return Promise.resolve({ ok: false, output: `Error: could not start the command: ${err.message}` });
+  }
+  const p = { id, command, proc, output: "", shownUpTo: 0, exitCode: void 0, startedAt: Date.now() };
+  procs.set(id, p);
+  const onData = (d) => {
+    p.output += plain(String(d));
+    if (p.output.length > MAX_KEPT_OUTPUT) {
+      const drop = p.output.length - MAX_KEPT_OUTPUT;
+      p.output = p.output.slice(drop);
+      p.shownUpTo = Math.max(0, p.shownUpTo - drop);
+    }
+    if (!p.url) {
+      const m = URL_RE.exec(p.output);
+      if (m) p.url = m[0].replace(/[.,;:]+$/, "").replace("0.0.0.0", "localhost");
+    }
+  };
+  proc.stdout?.on("data", onData);
+  proc.stderr?.on("data", onData);
+  const wait = Math.min(Math.max(1e3, Number(waitMs) || DEFAULT_WAIT_MS), MAX_WAIT_MS);
+  return new Promise((resolve4) => {
+    let done = false;
+    const finish = (why) => {
+      if (done) return;
+      done = true;
+      clearInterval(poll);
+      clearTimeout(timer);
+      const shown = clipShown(p.output);
+      p.shownUpTo = p.output.length;
+      if (why === "exit") {
+        resolve4({
+          ok: false,
+          output: `${shown || "(no output)"}
+Error: the command ended (exit code ${p.exitCode}) instead of staying up. Fix what the output says, or run it without "background" if it is not meant to keep running.`
+        });
+        return;
+      }
+      resolve4({
+        ok: true,
+        output: `Started in the background as ${id} (pid ${proc.pid}).` + (p.url ? ` It is serving at ${p.url} - open it with the browser tool.` : ` No URL showed up in its output within ${wait / 1e3}s; it may still be starting.`) + `
+Output so far:
+${shown || "(none yet)"}
+[background_process with action "output" and id "${id}" shows what it prints later (errors from requests show up there); action "stop" ends it.]`
+      });
+    };
+    proc.once("exit", (code) => {
+      p.exitCode = code;
+      finish("exit");
+    });
+    proc.once("error", (err) => {
+      p.output += `
+${err.message}`;
+      p.exitCode = p.exitCode ?? -1;
+      finish("exit");
+    });
+    const poll = setInterval(() => {
+      if (p.url) setTimeout(() => finish("url"), 800);
+    }, 200);
+    const timer = setTimeout(() => finish("time"), wait);
+  });
+}
+function killTree(p) {
+  return new Promise((resolve4) => {
+    const pid = p.proc.pid;
+    if (!pid || p.exitCode !== void 0) return resolve4();
+    if (process.platform === "win32") {
+      (0, import_child_process5.execFile)("taskkill", ["/pid", String(pid), "/T", "/F"], { windowsHide: true }, () => resolve4());
+    } else {
+      try {
+        process.kill(-pid, "SIGTERM");
+      } catch {
+        p.proc.kill("SIGTERM");
+      }
+      setTimeout(resolve4, 300);
+    }
+  });
+}
+async function manageBackground(args) {
+  const action = String(args?.action || "list");
+  if (action === "list") {
+    return { ok: true, output: procs.size ? [...procs.values()].map(describe2).join("\n") : "No background processes." };
+  }
+  const p = procs.get(String(args?.id || ""));
+  if (!p) {
+    return { ok: false, output: `Error: no background process "${args?.id}". Running: ${[...procs.keys()].join(", ") || "none"}.` };
+  }
+  if (action === "output") {
+    const fresh = p.output.slice(p.shownUpTo);
+    p.shownUpTo = p.output.length;
+    return { ok: true, output: `${describe2(p)}
+New output since last time:
+${clipShown(fresh) || "(nothing new)"}` };
+  }
+  if (action === "stop") {
+    await killTree(p);
+    procs.delete(p.id);
+    return { ok: true, output: `Stopped ${p.id} ("${p.command}").` };
+  }
+  return { ok: false, output: 'Error: "action" must be list, output or stop.' };
+}
+async function stopAllBackground() {
+  await Promise.all([...procs.values()].map(killTree));
+  procs.clear();
+}
+
 // src/vision.ts
 var rejectedModels = /* @__PURE__ */ new Set();
 function imagesAllowed(cfg, modelKey) {
@@ -106229,7 +107322,7 @@ var TOOL_CALL_REGEX = /<tool_call\s+name="([^"]+)"\s*>([\s\S]*?)<\/tool_call>/g;
 var HERMES_TOOL_CALL_REGEX = /<tool_call>\s*(\{[\s\S]*?\})\s*<\/tool_call>/g;
 var XML_TOOL_CALL_REGEX = /(?:<tool_call>\s*)?<function=([^>\s]+)\s*>([\s\S]*?)<\/function>(?:\s*<\/tool_call>)?/g;
 var XML_PARAM_REGEX = /<parameter=([^>\s]+)\s*>([\s\S]*?)<\/parameter>/g;
-var counter = 0;
+var counter2 = 0;
 function parseLooseJsonObject(text) {
   const s = text.trim();
   try {
@@ -106285,9 +107378,9 @@ function parsePromptToolCalls(text, tools = []) {
     } else {
       argsJson = rawArgs || "{}";
     }
-    counter++;
+    counter2++;
     toolCalls.push({
-      id: `prompt_call_${Date.now()}_${counter}`,
+      id: `prompt_call_${Date.now()}_${counter2}`,
       type: "function",
       function: { name, arguments: argsJson }
     });
@@ -106296,9 +107389,9 @@ function parsePromptToolCalls(text, tools = []) {
     const parsed = parseLooseJsonObject(match[1]);
     if (!parsed || typeof parsed.name !== "string") continue;
     const rawArgs = parsed.arguments ?? parsed.parameters ?? {};
-    counter++;
+    counter2++;
     toolCalls.push({
-      id: `prompt_call_${Date.now()}_${counter}`,
+      id: `prompt_call_${Date.now()}_${counter2}`,
       type: "function",
       function: { name: parsed.name, arguments: typeof rawArgs === "string" ? rawArgs : JSON.stringify(rawArgs) }
     });
@@ -106310,9 +107403,9 @@ function parsePromptToolCalls(text, tools = []) {
     for (const param of match[2].matchAll(XML_PARAM_REGEX)) {
       args[param[1]] = coerceXmlParam(param[2], props[param[1]]);
     }
-    counter++;
+    counter2++;
     toolCalls.push({
-      id: `prompt_call_${Date.now()}_${counter}`,
+      id: `prompt_call_${Date.now()}_${counter2}`,
       type: "function",
       function: { name, arguments: JSON.stringify(args) }
     });
@@ -106405,7 +107498,7 @@ function originOf(url) {
     return void 0;
   }
 }
-function isLocalUrl(url) {
+function isLocalUrl2(url) {
   try {
     const host = new URL(url).hostname.toLowerCase().replace(/^\[|\]$/g, "");
     if (host === "localhost" || host.endsWith(".localhost") || host === "::1" || host === "0.0.0.0") return true;
@@ -106425,7 +107518,7 @@ function onlyTrustedUrls(text, trustedBaseUrls) {
   if (!urls.length) return false;
   return urls.every((u) => {
     const origin = originOf(u);
-    return !!origin && (trusted.has(origin) || isLocalUrl(u));
+    return !!origin && (trusted.has(origin) || isLocalUrl2(u));
   });
 }
 function assessCommandRisk(command, trustedBaseUrls = [], skip) {
@@ -106501,7 +107594,7 @@ function mergeRisks(...risks) {
 }
 
 // src/fileState.ts
-var fs6 = __toESM(require("fs/promises"));
+var fs8 = __toESM(require("fs/promises"));
 var FileStateTracker = class _FileStateTracker {
   constructor() {
     this.seen = /* @__PURE__ */ new Map();
@@ -106544,8 +107637,8 @@ var FileStateTracker = class _FileStateTracker {
   }
   async record(absPath) {
     try {
-      const stat7 = await fs6.stat(absPath);
-      this.seen.set(this.key(absPath), stat7.mtimeMs);
+      const stat8 = await fs8.stat(absPath);
+      this.seen.set(this.key(absPath), stat8.mtimeMs);
     } catch {
       this.seen.delete(this.key(absPath));
     }
@@ -106557,8 +107650,8 @@ var FileStateTracker = class _FileStateTracker {
       return `You have not read ${relPath} in this conversation yet. Call read_file on it first so your edit is based on its actual current content, then retry.`;
     }
     try {
-      const stat7 = await fs6.stat(absPath);
-      if (stat7.mtimeMs !== seenMtime) {
+      const stat8 = await fs8.stat(absPath);
+      if (stat8.mtimeMs !== seenMtime) {
         return `${relPath} has changed on disk since you last read or edited it (by a command, a formatter, or the user). Read it again (read_file) before editing so you work from the current content.`;
       }
     } catch {
@@ -106568,16 +107661,16 @@ var FileStateTracker = class _FileStateTracker {
 };
 
 // src/compaction.ts
-var path8 = __toESM(require("path"));
+var path9 = __toESM(require("path"));
 
 // src/projectFiles.ts
-var fs7 = __toESM(require("fs/promises"));
-var path7 = __toESM(require("path"));
-var os3 = __toESM(require("os"));
+var fs9 = __toESM(require("fs/promises"));
+var path8 = __toESM(require("path"));
+var os4 = __toESM(require("os"));
 var crypto2 = __toESM(require("crypto"));
 var LEDGER_MAX = 300;
 function ledgerPath() {
-  return path7.join(os3.homedir(), ".lca", "written.json");
+  return path8.join(os4.homedir(), ".lca", "written.json");
 }
 function hash(content) {
   return crypto2.createHash("sha256").update(content, "utf8").digest("hex");
@@ -106587,23 +107680,23 @@ function key(file) {
 }
 async function readLedger() {
   try {
-    const data = JSON.parse(await fs7.readFile(ledgerPath(), "utf8"));
+    const data = JSON.parse(await fs9.readFile(ledgerPath(), "utf8"));
     return data && typeof data === "object" && !Array.isArray(data) ? data : {};
   } catch {
     return {};
   }
 }
 async function safeProjectPath(root, rel) {
-  const realRoot = await fs7.realpath(root);
-  const full = path7.join(realRoot, rel);
-  const relative6 = path7.relative(realRoot, full);
-  if (!relative6 || relative6.startsWith("..") || path7.isAbsolute(relative6)) {
+  const realRoot = await fs9.realpath(root);
+  const full = path8.join(realRoot, rel);
+  const relative6 = path8.relative(realRoot, full);
+  if (!relative6 || relative6.startsWith("..") || path8.isAbsolute(relative6)) {
     throw new Error(`${rel} is not inside the project.`);
   }
   let current = realRoot;
-  for (const part of relative6.split(path7.sep)) {
-    current = path7.join(current, part);
-    const st = await fs7.lstat(current).catch(() => void 0);
+  for (const part of relative6.split(path8.sep)) {
+    current = path8.join(current, part);
+    const st = await fs9.lstat(current).catch(() => void 0);
     if (!st) break;
     if (st.isSymbolicLink()) throw new Error(`${rel} goes through a symlink (${current}), so it is not used.`);
   }
@@ -106611,17 +107704,17 @@ async function safeProjectPath(root, rel) {
 }
 async function writeProjectFile(root, rel, content) {
   const full = await safeProjectPath(root, rel);
-  await fs7.mkdir(path7.dirname(full), { recursive: true });
+  await fs9.mkdir(path8.dirname(full), { recursive: true });
   await safeProjectPath(root, rel);
-  await fs7.writeFile(full, content, "utf8");
+  await fs9.writeFile(full, content, "utf8");
   const ledger = await readLedger();
   delete ledger[key(full)];
   ledger[key(full)] = hash(content);
   const keys = Object.keys(ledger);
   for (const k of keys.slice(0, Math.max(0, keys.length - LEDGER_MAX))) delete ledger[k];
   try {
-    await fs7.mkdir(path7.dirname(ledgerPath()), { recursive: true });
-    await fs7.writeFile(ledgerPath(), JSON.stringify(ledger, null, 1), { encoding: "utf8", mode: 384 });
+    await fs9.mkdir(path8.dirname(ledgerPath()), { recursive: true });
+    await fs9.writeFile(ledgerPath(), JSON.stringify(ledger, null, 1), { encoding: "utf8", mode: 384 });
   } catch {
   }
 }
@@ -106634,7 +107727,7 @@ async function readProjectFile(root, rel) {
   }
   let content;
   try {
-    content = await fs7.readFile(full, "utf8");
+    content = await fs9.readFile(full, "utf8");
   } catch {
     return void 0;
   }
@@ -106643,7 +107736,7 @@ async function readProjectFile(root, rel) {
 }
 
 // src/compaction.ts
-var HANDOFF_FILE = path8.join(".lca", "handoff.md");
+var HANDOFF_FILE = path9.join(".lca", "handoff.md");
 var NOTE_HEADER = "[Hand-off note from the extension: the earlier part of this conversation was summarized";
 var HANDOFF_SECTIONS = [
   "Goal - what the user asked for, in their words where possible",
@@ -107017,6 +108110,8 @@ function announcesUnfinishedAction(text) {
 // src/agentLoop.ts
 var PLATFORM_LABEL = detectShell().label;
 var INSPECT_PDF_TOOL = "inspect_pdf";
+var BROWSER_TOOL = "browser";
+var BACKGROUND_TOOL = "background_process";
 var TOOL_DEFS = [
   {
     type: "function",
@@ -107036,7 +108131,7 @@ var TOOL_DEFS = [
     type: "function",
     function: {
       name: "read_file",
-      description: 'Read a text file inside the project root. Each output line is prefixed with its line number and a tab ("    12	") - the prefix is NOT part of the file, never copy it into an edit. Returns up to 2000 lines; for longer files, read further windows with offset/limit. You must read a file before editing it. Files over 2 MB can still be read in windows (500 lines by default) but not edited; for those, search_files with the file as "path" first to find the line numbers worth reading.',
+      description: 'Read a file inside the project root. Text files come back as text; images (PNG, JPEG, GIF, WebP, BMP) come back as a picture you can look at, with their size; a PDF is passed to inspect_pdf for you. Each text output line is prefixed with its line number and a tab ("    12	") - the prefix is NOT part of the file, never copy it into an edit. Returns up to 2000 lines; for longer files, read further windows with offset/limit. You must read a file before editing it. Files over 2 MB can still be read in windows (500 lines by default) but not edited; for those, search_files with the file as "path" first to find the line numbers worth reading.',
       parameters: {
         type: "object",
         properties: {
@@ -107070,7 +108165,7 @@ var TOOL_DEFS = [
     type: "function",
     function: {
       name: INSPECT_PDF_TOOL,
-      description: "Read a PDF in the project the way a person sees it. Each page starts with a DESIGN summary: the rules the page follows (box styles with sizes and how text sits in them, rows and vertical stacks with their gaps, how connector lines run, titles) - what you need to draw NEW content in the same style. Then its layout with exact measurements: page size, fonts (real names, even when the PDF stores them as CIDFont+F1), placed images, boxes (fill, border color and width, double and dashed borders, rounded corners), lines and connectors, and every text run with its box, baseline, font, size, color and bold/italic. Coordinates are PDF points with the origin at the TOP-LEFT (y grows down). If you can see images, pictures of the pages (up to 4 per call) come with the result: look at them for the overall design, and take numbers from the listing. Use it before writing code that has to reproduce or match a PDF (e.g. a reportlab script), and again on your own output to compare. extract_images saves the logos and pictures as PNG files to reuse; render saves a picture of each page. Long results are shortened: ask for one page at a time, a region, or fewer sections.",
+      description: "Read a PDF (only PDFs - use read_file for images and text) in the project the way a person sees it. Each page starts with a DESIGN summary: the rules the page follows (box styles with sizes and how text sits in them, rows and vertical stacks with their gaps, how connector lines run, titles) - what you need to draw NEW content in the same style. Then its layout with exact measurements: page size, fonts (real names, even when the PDF stores them as CIDFont+F1), placed images, boxes (fill, border color and width, double and dashed borders, rounded corners), lines and connectors, and every text run with its box, baseline, font, size, color and bold/italic. Coordinates are PDF points with the origin at the TOP-LEFT (y grows down). If you can see images, pictures of the pages (up to 4 per call) come with the result: look at them for the overall design, and take numbers from the listing. Use it before writing code that has to reproduce or match a PDF (e.g. a reportlab script), and again on your own output to compare. extract_images saves the logos and pictures as PNG files to reuse; render saves a picture of each page. Long results are shortened: ask for one page at a time, a region, or fewer sections.",
       parameters: {
         type: "object",
         properties: {
@@ -107141,14 +108236,61 @@ var TOOL_DEFS = [
     type: "function",
     function: {
       name: "execute_command",
-      description: `Run a shell command with the project root as the working directory - run the program, tests, builds, or a small script to reproduce a problem or check a result. This machine is running ${PLATFORM_LABEL}. Default timeout is 120 seconds; pass timeout_ms (up to 600000) for slow jobs such as processing a large file. Output over ~30,000 characters is shortened, keeping the start and the end.`,
+      description: `Run a shell command with the project root as the working directory - run the program, tests, builds, or a small script to reproduce a problem or check a result. This machine is running ${PLATFORM_LABEL}. Default timeout is 120 seconds; pass timeout_ms (up to 600000) for slow jobs such as processing a large file. Output over ~30,000 characters is shortened, keeping the start and the end. For something that keeps running - a dev server (npm run dev, npm start, python -m http.server, flask run, dotnet run) - pass background: true: it returns once the server prints its URL (or after wait_ms) and keeps it running, so you can test the app with the browser tool. Never start a server without background: it would hang until the timeout.`,
       parameters: {
         type: "object",
         properties: {
           command: { type: "string" },
-          timeout_ms: { type: "number", description: "Optional timeout in milliseconds (default 120000, max 600000)." }
+          timeout_ms: { type: "number", description: "Optional timeout in milliseconds (default 120000, max 600000)." },
+          background: { type: "boolean", description: "Keep it running in the background (servers, watchers). Manage it with background_process." },
+          wait_ms: { type: "number", description: "With background: how long to wait for it to start and print its URL (default 15000, max 120000)." }
         },
         required: ["command"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: BACKGROUND_TOOL,
+      description: 'Manage commands started with execute_command background: true. "list" shows them; "output" shows what one printed since you last looked (server errors from your browser tests show up here); "stop" ends it (and everything it started).',
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", enum: ["list", "output", "stop"] },
+          id: { type: "string", description: 'The id from execute_command, e.g. "bg1". Not needed for list.' }
+        },
+        required: ["action"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
+      name: BROWSER_TOOL,
+      description: `A real web browser (headless Edge or Chrome on this machine) to test a web app you built or fixed, the way a user would. Only local pages: http://localhost:PORT, 127.0.0.1, or an HTML file in the project (give its path). Start the app's dev server first with execute_command background: true. One tab; it stays open between calls. After each step you get the page URL and title, NEW console errors/warnings, failed requests and dialogs, and a screenshot if you can see images. Actions: open {url} - load a page, returns its visible text and its controls, each with a CSS selector to use. click {selector | text | x,y} - click like a mouse; "text" is what the element shows (button label, link text, placeholder). type {value, selector | text, submit?, clear?} - click the field and type (clears it first unless clear: false; submit presses Enter). press {key} - Enter, Tab, Escape, ArrowDown, Ctrl+A... select {selector, value} - pick an option of a <select>. read - visible text and controls again. screenshot {full_page?}. eval {script} - run a JavaScript expression in the page and return its JSON result (e.g. document.querySelectorAll("li").length, or an async IIFE). wait {text | selector | timeout_ms}. console {value?: "error"} - the whole console log. back, reload, resize {width, height}, close.`,
+      parameters: {
+        type: "object",
+        properties: {
+          action: { type: "string", enum: [...BROWSER_ACTIONS] },
+          url: { type: "string", description: "open: http://localhost:3000/path, or a project file such as index.html." },
+          selector: { type: "string", description: 'CSS selector of the element (from the "Controls" list, or your own).' },
+          text: { type: "string", description: "Find the element by the text it shows instead of a selector." },
+          index: { type: "number", description: "When several elements match, which one (0-based)." },
+          x: { type: "number" },
+          y: { type: "number" },
+          value: { type: "string", description: "type: the text to type. select: the option. console: a level filter." },
+          key: { type: "string", description: "press: the key or combination." },
+          submit: { type: "boolean", description: "type: press Enter afterwards." },
+          clear: { type: "boolean", description: "type: clear the field first (default true)." },
+          script: { type: "string", description: "eval: a JavaScript expression." },
+          full_page: { type: "boolean", description: "screenshot: the whole page, not just the window." },
+          screenshot: { type: "boolean", description: "false: no screenshot after this step." },
+          width: { type: "number" },
+          height: { type: "number" },
+          timeout_ms: { type: "number" }
+        },
+        required: ["action"]
       }
     }
   },
@@ -107220,13 +108362,19 @@ function newTurnResult() {
   return { outcome: "error", changedFiles: /* @__PURE__ */ new Set(), codeChanged: false, compactions: 0 };
 }
 function isInsideDir(root, relPath, relDir) {
-  const rel = path9.relative(path9.resolve(root, relDir), path9.resolve(root, relPath.replace(/^["']|["']$/g, "")));
-  return rel === "" || !rel.startsWith("..") && !path9.isAbsolute(rel);
+  const rel = path10.relative(path10.resolve(root, relDir), path10.resolve(root, relPath.replace(/^["']|["']$/g, "")));
+  return rel === "" || !rel.startsWith("..") && !path10.isAbsolute(rel);
 }
 var READ_ONLY_TOOLS = /* @__PURE__ */ new Set(["list_files", "read_file", "search_files", INSPECT_PDF_TOOL, "update_plan"]);
 var DIFF_TOOLS = /* @__PURE__ */ new Set(["write_file", "replace_in_file"]);
 var PLAN_TOOL = "update_plan";
 var ALWAYS_CONFIRM_TOOLS = /* @__PURE__ */ new Set(["delete_file"]);
+var NO_CHANGE_TOOLS = /* @__PURE__ */ new Set([BROWSER_TOOL, BACKGROUND_TOOL]);
+async function browserStaysLocal(args) {
+  if (String(args?.action || "").toLowerCase() !== "open") return true;
+  const n2 = await normalizeUrl(args?.url);
+  return !n2.url || isLocalUrl(n2.url);
+}
 var FILE_TOOLS = /* @__PURE__ */ new Set(["write_file", "replace_in_file", "delete_file"]);
 var CHANGE_WORDS = { M: "modified", A: "added", D: "deleted", R: "renamed", T: "type changed" };
 var PLAN_MODE_REMINDER = "\n\n[Plan Mode is ON: you can explore and read the codebase, and update your plan with update_plan, but write_file, replace_in_file, delete_file, execute_command, and any MCP tools are not available right now, no matter how the request is phrased. Investigate as needed, then present a clear plan and stop \u2014 end by asking the user to switch to Act Mode if they want you to carry it out. Do not claim to have made changes.]";
@@ -107240,14 +108388,117 @@ function normalizePlanSteps(raw) {
 function sanitizeToolName(rawName) {
   const name = typeof rawName === "string" ? rawName : "";
   const cutIndex = name.search(/[<>{}\s]/);
-  return (cutIndex >= 0 ? name.slice(0, cutIndex) : name).trim();
+  return resolveToolAlias((cutIndex >= 0 ? name.slice(0, cutIndex) : name).trim());
+}
+var TOOL_ALIASES = {
+  ls: "list_files",
+  ls_files: "list_files",
+  list_dir: "list_files",
+  list_directory: "list_files",
+  listdir: "list_files",
+  list_folder: "list_files",
+  read: "read_file",
+  cat: "read_file",
+  view: "read_file",
+  view_file: "read_file",
+  open_file: "read_file",
+  read_image: "read_file",
+  view_image: "read_file",
+  inspect_image: "read_file",
+  inspect_file: "read_file",
+  grep: "search_files",
+  search: "search_files",
+  rg: "search_files",
+  grep_search: "search_files",
+  search_code: "search_files",
+  find_in_files: "search_files",
+  read_pdf: INSPECT_PDF_TOOL,
+  view_pdf: INSPECT_PDF_TOOL,
+  write: "write_file",
+  create_file: "write_file",
+  write_to_file: "write_file",
+  edit: "replace_in_file",
+  edit_file: "replace_in_file",
+  str_replace: "replace_in_file",
+  replace: "replace_in_file",
+  apply_edit: "replace_in_file",
+  rm: "delete_file",
+  remove_file: "delete_file",
+  bash: "execute_command",
+  shell: "execute_command",
+  run_command: "execute_command",
+  run: "execute_command",
+  exec: "execute_command",
+  powershell: "execute_command",
+  terminal: "execute_command",
+  todo_write: "update_plan",
+  todowrite: "update_plan",
+  plan: "update_plan",
+  browser_action: BROWSER_TOOL,
+  web_browser: BROWSER_TOOL,
+  playwright: BROWSER_TOOL,
+  puppeteer: BROWSER_TOOL,
+  open_browser: BROWSER_TOOL,
+  browse: BROWSER_TOOL,
+  process: BACKGROUND_TOOL,
+  background: BACKGROUND_TOOL,
+  bash_output: BACKGROUND_TOOL,
+  kill_shell: BACKGROUND_TOOL
+};
+var KNOWN_TOOL_NAMES = /* @__PURE__ */ new Set([
+  "list_files",
+  "read_file",
+  "search_files",
+  INSPECT_PDF_TOOL,
+  "write_file",
+  "replace_in_file",
+  "delete_file",
+  "execute_command",
+  "update_plan",
+  "report_findings",
+  BROWSER_TOOL,
+  BACKGROUND_TOOL
+]);
+function resolveToolAlias(name) {
+  if (!name || KNOWN_TOOL_NAMES.has(name) || isMcpTool(name)) return name;
+  const bare = name.replace(/^.*[.:]/, "").replace(/-/g, "_");
+  const lower = bare.toLowerCase();
+  if (KNOWN_TOOL_NAMES.has(lower)) return lower;
+  return TOOL_ALIASES[lower] ?? name;
+}
+async function readByKind(asked, args, tracker, attachImages) {
+  const kind = await sniffFile(args?.path);
+  const note = (used, what) => `[${args.path} is ${what}, so it was read with ${used} instead of ${asked}.]
+`;
+  const withNote = (r, used, what) => used === asked ? r : { ...r, output: note(used, what) + r.output };
+  if (kind === "image") return withNote(await viewImage(args.path, { attachImages }), "read_file", "an image");
+  if (kind === "pdf" || kind === void 0 && asked === INSPECT_PDF_TOOL) {
+    return withNote(
+      await inspectPdf(args?.path, {
+        pages: args?.pages,
+        region: args?.region,
+        include: args?.include,
+        extract_images: !!args?.extract_images,
+        render: !!args?.render,
+        attachImages
+      }),
+      INSPECT_PDF_TOOL,
+      "a PDF"
+    );
+  }
+  if (kind === "text") return withNote(await readFile2(args.path, tracker, args?.offset, args?.limit), "read_file", "a text file");
+  return readFile2(args?.path, tracker, args?.offset, args?.limit);
 }
 async function runTool(name, args, tracker, ctx = { attachImages: false }) {
+  if (args && typeof args === "object" && args.path === void 0) {
+    const p = args.file_path ?? args.filepath ?? args.filename ?? args.file ?? args.dir ?? args.directory;
+    if (typeof p === "string") args = { ...args, path: p };
+  }
   switch (name) {
     case "list_files":
       return listFiles(args?.path && args.path.trim() ? args.path : ".", !!args?.recursive);
     case "read_file":
-      return readFile2(args?.path, tracker, args?.offset, args?.limit);
+      return readByKind("read_file", args, tracker, ctx.attachImages);
     case "search_files":
       return searchFiles(
         args?.pattern,
@@ -107257,14 +108508,7 @@ async function runTool(name, args, tracker, ctx = { attachImages: false }) {
         args?.max_results
       );
     case INSPECT_PDF_TOOL:
-      return inspectPdf(args?.path, {
-        pages: args?.pages,
-        region: args?.region,
-        include: args?.include,
-        extract_images: !!args?.extract_images,
-        render: !!args?.render,
-        attachImages: ctx.attachImages
-      });
+      return readByKind(INSPECT_PDF_TOOL, args, tracker, ctx.attachImages);
     case "write_file":
       return writeFile2(args?.path, args?.content ?? "", tracker);
     case "replace_in_file":
@@ -107278,12 +108522,17 @@ async function runTool(name, args, tracker, ctx = { attachImages: false }) {
           output: "Error: no command text was received for execute_command. The tool call may have been malformed by the server/model \u2014 try rephrasing the request."
         };
       }
+      if (args?.background === true || args?.background === "true") return startBackground(args.command, args?.wait_ms);
       return executeCommand(args.command, args?.timeout_ms);
+    case BROWSER_TOOL:
+      return runBrowser(args, { attachImages: ctx.attachImages, allowNetwork: !!ctx.allowNetwork, browserPath: ctx.browserPath });
+    case BACKGROUND_TOOL:
+      return manageBackground(args);
     default: {
       logError("runTool: unknown tool name after sanitization", name);
       return {
         ok: false,
-        output: `Error: unknown tool "${name.slice(0, 120)}". The model's tool call was likely malformed by the server. Check the Log for the raw call.`
+        output: `Error: unknown tool "${name.slice(0, 120)}". The tools available are: ${TOOL_DEFS.map((t) => t.function.name).join(", ")} (plus any MCP tools listed). Call one of those by its exact name - e.g. list_files to see files, read_file for text files and images, inspect_pdf for PDFs.`
       };
     }
   }
@@ -107340,13 +108589,13 @@ var CONFIG_FILE = /^\.env(\..+)?$|(setting|config|\.env).*\.(json|ini|cfg|toml|y
 var MAX_CONFIG_BYTES = 256e3;
 async function readProjectConfigText(root) {
   try {
-    const entries = await fs8.readdir(root, { withFileTypes: true });
+    const entries = await fs10.readdir(root, { withFileTypes: true });
     const parts = [];
     for (const e of entries) {
       if (!e.isFile() || !CONFIG_FILE.test(e.name) || /\.example$/i.test(e.name)) continue;
       try {
-        const full = path9.join(root, e.name);
-        if ((await fs8.stat(full)).size <= MAX_CONFIG_BYTES) parts.push(await fs8.readFile(full, "utf8"));
+        const full = path10.join(root, e.name);
+        if ((await fs10.stat(full)).size <= MAX_CONFIG_BYTES) parts.push(await fs10.readFile(full, "utf8"));
       } catch {
       }
     }
@@ -107419,7 +108668,7 @@ async function runAgentTurn(history, requestApproval, notify, autoApprove, maxSt
     notify({ type: "error", message: err?.message || String(err) });
     return history;
   }
-  const isAgentFile = (p) => !!p && tracker.isCreated(path9.resolve(root, p.replace(/^["']|["']$/g, "")));
+  const isAgentFile = (p) => !!p && tracker.isCreated(path10.resolve(root, p.replace(/^["']|["']$/g, "")));
   let configText;
   let gitUsable = true;
   let turnCheckpointed = false;
@@ -107429,7 +108678,8 @@ async function runAgentTurn(history, requestApproval, notify, autoApprove, maxSt
   const isPlanMode = mode === "plan";
   const baseTools = isReviewer ? TOOL_DEFS.filter((t) => t.function.name !== PLAN_TOOL) : [...TOOL_DEFS, ...getMcpToolDefinitions()];
   const allTools = baseTools.filter((t) => {
-    if (!executeCommandEnabled && t.function.name === "execute_command") return false;
+    if (!executeCommandEnabled && (t.function.name === "execute_command" || t.function.name === BACKGROUND_TOOL)) return false;
+    if (!cfg.browserEnabled && t.function.name === BROWSER_TOOL) return false;
     if (isPlanMode && !READ_ONLY_TOOLS.has(t.function.name)) return false;
     return true;
   });
@@ -107795,11 +109045,13 @@ The conversation is still too big for this model after shortening it. Start a Ne
           }
         }
         const targetPath = FILE_TOOLS.has(name) ? String(args?.path || "") : "";
-        const ownFile = !!targetPath && (isAgentFile(targetPath) || name === "write_file" && !await fs8.stat(path9.resolve(root, targetPath)).then(() => true, () => false));
-        const mutates = !READ_ONLY_TOOLS.has(name) && !(name === "execute_command" && review.readOnly);
+        const ownFile = !!targetPath && (isAgentFile(targetPath) || name === "write_file" && !await fs10.stat(path10.resolve(root, targetPath)).then(() => true, () => false));
+        const mutates = !READ_ONLY_TOOLS.has(name) && !NO_CHANGE_TOOLS.has(name) && !(name === "execute_command" && review.readOnly);
         let approvalNote;
         let needsApproval;
         if (READ_ONLY_TOOLS.has(name)) needsApproval = false;
+        else if (name === BROWSER_TOOL) needsApproval = !autoApprove && !await browserStaysLocal(args);
+        else if (name === BACKGROUND_TOOL) needsApproval = false;
         else if (risk.flagged) needsApproval = true;
         else if (cfg.autoApproveChecks && FILE_TOOLS.has(name) && ownFile) needsApproval = false;
         else if (cfg.autoApproveChecks && name === "execute_command" && !review.approvalReasons.length) needsApproval = false;
@@ -107862,8 +109114,16 @@ The conversation is still too big for this model after shortening it. Start a Ne
           toolResult = await callMcpTool(name, args);
           notify({ type: "tool_result", toolName: describeMcpTool(name), ok: toolResult.ok, output: toolResult.output });
         } else {
-          toolResult = await runTool(name, args, tracker, { attachImages: imagesAllowed(cfg, modelKey) });
-          if (name === "delete_file" && toolResult.ok) tracker.forgetCreated(path9.resolve(root, targetPath));
+          toolResult = await runTool(name, args, tracker, {
+            attachImages: imagesAllowed(cfg, modelKey),
+            allowNetwork: cfg.allowNetworkCommands,
+            browserPath: cfg.browserPath
+          });
+          if (name === "execute_command" && args?.background && toolResult.ok) {
+            notify({ type: "notice", message: `Started in the background: ${String(args.command).slice(0, 120)} (stops when the agent stops it or VS Code closes).` });
+          }
+          if (name === BROWSER_TOOL && toolResult.ok && args?.action !== "close") unverifiedCodeEdit = false;
+          if (name === "delete_file" && toolResult.ok) tracker.forgetCreated(path10.resolve(root, targetPath));
           notify({ type: "tool_result", toolName: name, ok: toolResult.ok, output: toolResult.output });
           if (toolResult.ok && FILE_TOOLS.has(name)) turn.changedFiles.add(targetPath);
           if (toolResult.ok && (name === "write_file" || name === "replace_in_file") && CODE_FILE.test(String(args?.path || ""))) {
@@ -107944,8 +109204,8 @@ The conversation is still too big for this model after shortening it. Start a Ne
 }
 
 // src/reviewLoop.ts
-var fs9 = __toESM(require("fs/promises"));
-var path10 = __toESM(require("path"));
+var fs11 = __toESM(require("fs/promises"));
+var path11 = __toESM(require("path"));
 
 // src/reviewFindings.ts
 var REVIEW_DIR = ".lca/tests";
@@ -108201,11 +109461,11 @@ async function runReviewLoop(ctx) {
   let history = ctx.history;
   const asReviewer = (event) => ctx.notify({ ...event.type === "task_complete" ? { type: "assistant_text", text: event.text } : event, actor: "reviewer" });
   const reviewerTracker = new FileStateTracker();
-  const isReviewerFile = (p) => !!p && reviewerTracker.isCreated(path10.resolve(root, p.replace(/^["']|["']$/g, "")));
+  const isReviewerFile = (p) => !!p && reviewerTracker.isCreated(path11.resolve(root, p.replace(/^["']|["']$/g, "")));
   const trustedUrls = [cfg.baseUrl, cfg.anthropicBaseUrl].filter(Boolean);
   let configText;
   const approvedCommands = /* @__PURE__ */ new Set();
-  const open3 = [];
+  const open4 = [];
   const fixed = [];
   const gaveUp = [];
   const unconfirmed = [];
@@ -108311,22 +109571,22 @@ async function runReviewLoop(ctx) {
     const key2 = findingKey(finding);
     if (seen.has(key2)) return false;
     seen.add(key2);
-    open3.push({ finding, evidence, attempts: 0 });
+    open4.push({ finding, evidence, attempts: 0 });
     return true;
   }
   for (let round = 1; round <= cfg.maxReviewRounds + 1; round++) {
     if (ctx.shouldStop?.()) break;
     if (round > 1) {
-      for (const bug of [...open3]) {
+      for (const bug of [...open4]) {
         const r = await stillFailing(bug);
         if (r.failing) {
           bug.evidence = r.evidence;
           if (bug.attempts >= FIX_ATTEMPTS_PER_BUG) {
-            open3.splice(open3.indexOf(bug), 1);
+            open4.splice(open4.indexOf(bug), 1);
             gaveUp.push(bug);
           }
         } else {
-          open3.splice(open3.indexOf(bug), 1);
+          open4.splice(open4.indexOf(bug), 1);
           fixed.push(bug);
         }
       }
@@ -108337,11 +109597,11 @@ async function runReviewLoop(ctx) {
           fixed.splice(fixed.indexOf(bug), 1);
           bug.evidence = r.evidence;
           bug.attempts = 0;
-          open3.push(bug);
+          open4.push(bug);
           ctx.notify({ type: "review", message: `Regression: "${bug.finding.title}" fails again after the latest fix.` });
         }
       }
-      const status = `${fixed.length} fixed, ${open3.length} still open${gaveUp.length ? `, ${gaveUp.length} given up` : ""}`;
+      const status = `${fixed.length} fixed, ${open4.length} still open${gaveUp.length ? `, ${gaveUp.length} given up` : ""}`;
       ctx.notify({ type: "review", message: `Re-ran the reproductions: ${status}.` });
     }
     if (round > cfg.maxReviewRounds) break;
@@ -108370,7 +109630,7 @@ async function runReviewLoop(ctx) {
             diffBudget: diffBudget(cfg),
             changedFiles: files,
             hints: scanned.hints,
-            known: [...open3, ...gaveUp].map((b) => b.finding),
+            known: [...open4, ...gaveUp].map((b) => b.finding),
             round
           })
         }
@@ -108429,15 +109689,15 @@ ${clip(r.output, 2e3)}`);
       ctx.notify({
         type: "review",
         message: newCount ? `Confirmed ${newCount} new defect(s):
-${open3.slice(-newCount).map((b) => `\u2022 ${describeFinding(b.finding)}`).join("\n")}` : "No new defects confirmed in this round."
+${open4.slice(-newCount).map((b) => `\u2022 ${describeFinding(b.finding)}`).join("\n")}` : "No new defects confirmed in this round."
       });
     }
-    if (!open3.length) break;
-    open3.forEach((b) => b.attempts++);
-    const fixRequest = { role: "user", content: buildFixRequest(open3, round), synthetic: true };
+    if (!open4.length) break;
+    open4.forEach((b) => b.attempts++);
+    const fixRequest = { role: "user", content: buildFixRequest(open4, round), synthetic: true };
     const work = compactFixConversation(history, ctx.userRequest, fixRequest);
     const firstNew = work.length - 1;
-    ctx.notify({ type: "review", message: `Sending ${open3.length} confirmed defect(s) to the agent to fix...` });
+    ctx.notify({ type: "review", message: `Sending ${open4.length} confirmed defect(s) to the agent to fix...` });
     base = await checkpointTip(root);
     const fixTurn = newTurnResult();
     const fixTracker = ctx.tracker.forkCreated();
@@ -108456,11 +109716,11 @@ ${open3.slice(-newCount).map((b) => `\u2022 ${describeFinding(b.finding)}`).join
       break;
     }
   }
-  ctx.notify({ type: "review", message: finalReport(open3, fixed, gaveUp, unconfirmed, minor) });
+  ctx.notify({ type: "review", message: finalReport(open4, fixed, gaveUp, unconfirmed, minor) });
   return history;
 }
-function finalReport(open3, fixed, gaveUp, unconfirmed, minor) {
-  const remaining = [...open3, ...gaveUp];
+function finalReport(open4, fixed, gaveUp, unconfirmed, minor) {
+  const remaining = [...open4, ...gaveUp];
   const lines = [
     remaining.length ? `Review finished with ${remaining.length} confirmed defect(s) NOT fixed - check these before relying on the change:` : fixed.length ? `Review passed: all ${fixed.length} confirmed defect(s) were fixed and their reproductions now pass.` : "Review passed: the reviewer found no defect it could reproduce."
   ];
@@ -108524,7 +109784,7 @@ function hasTool(versionCommand) {
 async function localSemgrepConfig(root) {
   for (const name of [".semgrep.yml", ".semgrep.yaml", ".semgrep"]) {
     try {
-      await fs9.stat(path10.join(root, name));
+      await fs11.stat(path11.join(root, name));
       return name;
     } catch {
     }
@@ -108560,11 +109820,11 @@ ${t.slice(-max)}`;
 }
 
 // src/taskRunner.ts
-var path11 = __toESM(require("path"));
+var path12 = __toESM(require("path"));
 var RUN_PLAN_TOOL = "run_task_plan";
 var TASK_DONE_TOOL = "task_done";
-var PLAN_JSON = path11.join(".lca", "plan.json");
-var PLAN_MD = path11.join(".lca", "plan.md");
+var PLAN_JSON = path12.join(".lca", "plan.json");
+var PLAN_MD = path12.join(".lca", "plan.md");
 var MAX_TASKS = 20;
 var MAX_SUMMARY_CHARS2 = 1500;
 var RUN_PLAN_TOOL_DEF = {
@@ -108830,13 +110090,13 @@ async function listAvailableModels(conn) {
 }
 
 // src/sessionManager.ts
-var fs10 = __toESM(require("fs"));
-var path12 = __toESM(require("path"));
-var os4 = __toESM(require("os"));
+var fs12 = __toESM(require("fs"));
+var path13 = __toESM(require("path"));
+var os5 = __toESM(require("os"));
 function getSessionsDir() {
-  const dir = path12.join(os4.homedir(), ".lca", "sessions");
-  if (!fs10.existsSync(dir)) {
-    fs10.mkdirSync(dir, { recursive: true });
+  const dir = path13.join(os5.homedir(), ".lca", "sessions");
+  if (!fs12.existsSync(dir)) {
+    fs12.mkdirSync(dir, { recursive: true });
   }
   return dir;
 }
@@ -108845,7 +110105,7 @@ function isValidId(id) {
 }
 function sessionFilePath(id) {
   if (!isValidId(id)) throw new Error(`Invalid session id: ${String(id).slice(0, 40)}`);
-  return path12.join(getSessionsDir(), `${id}.json`);
+  return path13.join(getSessionsDir(), `${id}.json`);
 }
 function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -108874,9 +110134,9 @@ function saveSession(history, existingId, title) {
   const id = existingId || generateId();
   const filePath = sessionFilePath(id);
   let createdAt = Date.now();
-  if (existingId && fs10.existsSync(filePath)) {
+  if (existingId && fs12.existsSync(filePath)) {
     try {
-      const prev = JSON.parse(fs10.readFileSync(filePath, "utf8"));
+      const prev = JSON.parse(fs12.readFileSync(filePath, "utf8"));
       if (typeof prev.createdAt === "number") createdAt = prev.createdAt;
     } catch {
     }
@@ -108888,16 +110148,16 @@ function saveSession(history, existingId, title) {
     updatedAt: Date.now(),
     history: withoutImages(history)
   };
-  fs10.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf8");
+  fs12.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf8");
   return { id: data.id, title: data.title, createdAt: data.createdAt, updatedAt: data.updatedAt };
 }
 function listSessions() {
   const dir = getSessionsDir();
-  const files = fs10.readdirSync(dir).filter((f) => f.endsWith(".json"));
+  const files = fs12.readdirSync(dir).filter((f) => f.endsWith(".json"));
   const sessions = [];
   for (const f of files) {
     try {
-      const raw = JSON.parse(fs10.readFileSync(path12.join(dir, f), "utf8"));
+      const raw = JSON.parse(fs12.readFileSync(path13.join(dir, f), "utf8"));
       sessions.push({ id: raw.id, title: raw.title, createdAt: raw.createdAt, updatedAt: raw.updatedAt });
     } catch {
     }
@@ -108908,9 +110168,9 @@ function listSessions() {
 function loadSession(id) {
   if (!isValidId(id)) return null;
   const filePath = sessionFilePath(id);
-  if (!fs10.existsSync(filePath)) return null;
+  if (!fs12.existsSync(filePath)) return null;
   try {
-    return JSON.parse(fs10.readFileSync(filePath, "utf8"));
+    return JSON.parse(fs12.readFileSync(filePath, "utf8"));
   } catch {
     return null;
   }
@@ -108918,29 +110178,29 @@ function loadSession(id) {
 function deleteSession(id) {
   if (!isValidId(id)) return false;
   const filePath = sessionFilePath(id);
-  if (fs10.existsSync(filePath)) {
-    fs10.unlinkSync(filePath);
+  if (fs12.existsSync(filePath)) {
+    fs12.unlinkSync(filePath);
     return true;
   }
   return false;
 }
 
 // src/skillManager.ts
-var fs11 = __toESM(require("fs"));
-var path13 = __toESM(require("path"));
-var os5 = __toESM(require("os"));
+var fs13 = __toESM(require("fs"));
+var path14 = __toESM(require("path"));
+var os6 = __toESM(require("os"));
 var SKILL_EXTENSIONS = [".md", ".txt"];
 function getSkillsDir() {
-  return path13.join(os5.homedir(), ".lca", "skills");
+  return path14.join(os6.homedir(), ".lca", "skills");
 }
 function ensureSkillsDir() {
   const dir = getSkillsDir();
-  if (!fs11.existsSync(dir)) {
-    fs11.mkdirSync(dir, { recursive: true });
+  if (!fs13.existsSync(dir)) {
+    fs13.mkdirSync(dir, { recursive: true });
   }
-  const examplePath = path13.join(dir, "code-review.md");
-  if (!fs11.existsSync(examplePath)) {
-    fs11.writeFileSync(
+  const examplePath = path14.join(dir, "code-review.md");
+  if (!fs13.existsSync(examplePath)) {
+    fs13.writeFileSync(
       examplePath,
       [
         "# Code Review",
@@ -108962,22 +110222,22 @@ function ensureSkillsDir() {
 }
 function listSkills() {
   const dir = getSkillsDir();
-  if (!fs11.existsSync(dir)) return [];
+  if (!fs13.existsSync(dir)) return [];
   const skills = [];
-  for (const entry of fs11.readdirSync(dir, { withFileTypes: true })) {
+  for (const entry of fs13.readdirSync(dir, { withFileTypes: true })) {
     if (entry.isFile()) {
-      const ext = path13.extname(entry.name).toLowerCase();
+      const ext = path14.extname(entry.name).toLowerCase();
       if (!SKILL_EXTENSIONS.includes(ext)) continue;
-      skills.push({ name: path13.basename(entry.name, ext), filePath: path13.join(dir, entry.name) });
+      skills.push({ name: path14.basename(entry.name, ext), filePath: path14.join(dir, entry.name) });
       continue;
     }
     if (entry.isDirectory()) {
-      const subDir = path13.join(dir, entry.name);
+      const subDir = path14.join(dir, entry.name);
       let skillFile;
       try {
-        for (const f of fs11.readdirSync(subDir)) {
+        for (const f of fs13.readdirSync(subDir)) {
           if (f.toLowerCase() === "skill.md") {
-            skillFile = path13.join(subDir, f);
+            skillFile = path14.join(subDir, f);
             break;
           }
         }
@@ -108997,7 +110257,7 @@ function readSkill(name) {
   const match = skills.find((s) => s.name.toLowerCase() === name.toLowerCase());
   if (!match) return null;
   try {
-    return fs11.readFileSync(match.filePath, "utf8");
+    return fs13.readFileSync(match.filePath, "utf8");
   } catch {
     return null;
   }
@@ -109007,7 +110267,7 @@ function readSkill(name) {
 var vscode5 = __toESM(require("vscode"));
 var DIFF_SCHEME = "openai-agent-diff";
 var contentMap = /* @__PURE__ */ new Map();
-var counter2 = 0;
+var counter3 = 0;
 var DiffContentProvider = class {
   provideTextDocumentContent(uri) {
     return contentMap.get(uri.toString()) ?? "";
@@ -109019,9 +110279,9 @@ function registerDiffProvider(context) {
   );
 }
 function makeUri(side, relPath, content) {
-  counter2++;
+  counter3++;
   const cleanPath = relPath.replace(/\\/g, "/").replace(/^\/+/, "");
-  const uri = vscode5.Uri.parse(`${DIFF_SCHEME}:/${side}-${counter2}/${cleanPath}`);
+  const uri = vscode5.Uri.parse(`${DIFF_SCHEME}:/${side}-${counter3}/${cleanPath}`);
   contentMap.set(uri.toString(), content);
   return uri;
 }
@@ -109051,16 +110311,16 @@ async function closeDiffTab(requestId) {
 }
 
 // src/projectMemory.ts
-var fs12 = __toESM(require("fs"));
-var path14 = __toESM(require("path"));
+var fs14 = __toESM(require("fs"));
+var path15 = __toESM(require("path"));
 var AGENTS_FILENAME = "AGENTS.md";
 var MAX_BYTES = 2e4;
 function readProjectMemory(root) {
-  const filePath = path14.join(root, AGENTS_FILENAME);
+  const filePath = path15.join(root, AGENTS_FILENAME);
   try {
-    const stat7 = fs12.statSync(filePath);
-    if (!stat7.isFile()) return null;
-    let content = fs12.readFileSync(filePath, "utf8");
+    const stat8 = fs14.statSync(filePath);
+    if (!stat8.isFile()) return null;
+    let content = fs14.readFileSync(filePath, "utf8");
     if (content.length > MAX_BYTES) {
       content = content.slice(0, MAX_BYTES) + "\n...(truncated)";
     }
@@ -109087,9 +110347,9 @@ This file is read automatically at the start of every new chat.
 <!-- Anything else the agent should always keep in mind for this project -->
 `;
 function ensureProjectMemoryTemplate(root) {
-  const filePath = path14.join(root, AGENTS_FILENAME);
-  if (!fs12.existsSync(filePath)) {
-    fs12.writeFileSync(filePath, TEMPLATE, "utf8");
+  const filePath = path15.join(root, AGENTS_FILENAME);
+  if (!fs14.existsSync(filePath)) {
+    fs14.writeFileSync(filePath, TEMPLATE, "utf8");
   }
   return filePath;
 }
@@ -109113,7 +110373,7 @@ var TASKS_REQUEST_SUFFIX = `
 function venvNote(root) {
   const venv = root ? projectVenv(root) : void 0;
   if (!venv) return "";
-  const name = path15.basename(venv.dir);
+  const name = path16.basename(venv.dir);
   return `- This project has a Python virtual environment (${name}), and execute_command runs every command with it active: plain \`python\` and \`pip\` are the project's own, with the packages installed there. If a module is missing, check with \`python -m pip list\` before asking the user; never tell them to activate ${name} or install a package that is already there.
 `;
 }
@@ -109165,6 +110425,13 @@ The user is asked to approve only changes to THEIR files: edits to existing proj
 - Slow jobs (processing a big PDF, a full test suite) need a larger timeout_ms on execute_command.
 - Read the whole output of a command, including errors and warnings, before deciding what to do next.
 - Combine related checks into one command (python -m py_compile main.py && python _check.py) instead of several calls.
+
+## Testing a web app
+- After you build a web page or app, or fix a bug in one, check it in the browser tool before saying it works - a build or a syntax check does not show what the user sees. If the browser tool is not offered, say the app was not tested in a browser.
+- Start its dev server with execute_command and background: true (npm run dev, npm start, python -m http.server 8000, flask run...) and open the URL it prints. A static page with no build step can be opened directly by its project path (e.g. index.html).
+- Do what a user would: open the page, click the buttons, fill and submit the forms, follow the steps of the bug report. Use the selectors from the "Controls" list, or the visible text. After each step read the console errors and failed requests the tool reports, and look at the screenshot if you get one.
+- For a fix, reproduce the bug in the browser first, then confirm it is gone. Check results with eval (e.g. count rows, read a value) rather than guessing from the picture.
+- Server errors appear in the server's output: background_process with action "output". When done, stop servers you started (background_process "stop") unless the user wants them running, and close the browser.
 
 ## Reproducing or matching a PDF
 - When code has to recreate a PDF or match its look, call inspect_pdf on it first and build from its numbers (page size, box positions, line widths, colors, fonts, font sizes, text baselines) - never from guesses. If pictures of the pages come with the result, study them for the overall design (what goes where, line styles, logos), but still take every measurement from the listing.
@@ -109407,14 +110674,14 @@ var ChatViewProvider = class {
       return;
     }
     this.autoSaveIfNeeded();
-    const session = loadSession(id);
-    if (!session) {
+    const session2 = loadSession(id);
+    if (!session2) {
       this.view?.webview.postMessage({ type: "error", message: "That session could not be found." });
       return;
     }
-    this.history = session.history;
+    this.history = session2.history;
     this.fileState = new FileStateTracker();
-    this.currentSessionId = session.id;
+    this.currentSessionId = session2.id;
     this.view?.webview.postMessage({ type: "reset" });
     this.replayHistory();
     this.pushSessionList();
@@ -109914,6 +111181,8 @@ var FIELDS = [
   { key: "codeOnlyScope", label: "Code-only scope", type: "bool", section: "Approvals & safety" },
   { key: "autoGitSnapshot", label: "Git snapshot before first change", type: "bool", section: "Approvals & safety" },
   { key: "gitCheckpoints", label: "Commit a git checkpoint after each change", type: "bool", section: "Approvals & safety" },
+  { key: "browserEnabled", label: "Browser for testing web apps", type: "bool", section: "Approvals & safety", help: "A headless Edge/Chrome the agent uses to open local pages (localhost, project HTML files), click, type and read console errors. Pages cannot reach the internet unless network commands are allowed." },
+  { key: "browserPath", label: "Browser program", type: "text", section: "Approvals & safety", help: "Empty = find Edge, Chrome or Chromium. Or the full path to msedge.exe / chrome.exe." },
   // Agent
   { key: "maxAgentSteps", label: "Max steps per turn", type: "number", section: "Agent", min: 1, step: 1 },
   { key: "autoContinue", label: "Auto-continue", type: "bool", section: "Agent" },
@@ -110145,7 +111414,7 @@ function activate(context) {
   );
 }
 async function deactivate() {
-  await shutdownMcpServers();
+  await Promise.all([shutdownMcpServers(), shutdownBrowser(), stopAllBackground()]);
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {

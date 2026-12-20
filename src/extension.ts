@@ -7,6 +7,8 @@ import { ensureProjectMemoryTemplate } from './projectMemory';
 import { initLogger, showLog, logError } from './logger';
 import { registerDiffProvider } from './diffProvider';
 import { initMcpServers, shutdownMcpServers } from './mcpManager';
+import { shutdownBrowser } from './browser';
+import { stopAllBackground } from './backgroundProcs';
 
 export function activate(context: vscode.ExtensionContext) {
   initLogger(context);
@@ -67,5 +69,5 @@ export function activate(context: vscode.ExtensionContext) {
 }
 
 export async function deactivate(): Promise<void> {
-  await shutdownMcpServers();
+  await Promise.all([shutdownMcpServers(), shutdownBrowser(), stopAllBackground()]);
 }
